@@ -1,6 +1,6 @@
 import { Button, Component, Link, styled, theme } from '@vanilla-bean/components';
-import { gameContext, getGame, onMessage, socket } from '@fatlard1993/web-game-framework/client';
-import { View } from '@fatlard1993/web-game-framework/ui';
+import { createSound, gameContext, getGame, onMessage, socket } from '@fatlard1993/web-game-framework/client';
+import { SoundToggle, View } from '@fatlard1993/web-game-framework/ui';
 
 import { STEPS_PER_SECOND, STILL_STEPS, unpack } from '../sand.js';
 import { SCALE, boardPainter, penHue, shootingStar } from './drawBoard.js';
@@ -8,6 +8,7 @@ import { invite } from './Invite.js';
 import { pickLevel } from './LevelPicker.js';
 import { confetti, fireworks, together } from './confetti.js';
 import { sounds } from './sounds.js';
+import sorting from './sounds/sorting.mp3';
 
 const Board = styled(
 	Component,
@@ -193,7 +194,12 @@ export default class Play extends View {
 		const buttons = new Buttons();
 
 		this._toolbar.options.left = [new Link({ textContent: '🏠', href: '#/hub', variant: 'button' }), status];
-		this._toolbar.options.right = [team, buttons];
+		// A cozy tune loops under the game, starting with the first tap, and the speaker button turns it off
+		const music = createSound({ music: { sorting } });
+
+		music.music('sorting');
+		this.addCleanup('music', () => music.destroy());
+		this._toolbar.options.right = [team, buttons, new SoundToggle({ sound: music })];
 
 		new Button({
 			textContent: '🔄',
@@ -552,7 +558,7 @@ export default class Play extends View {
 					// A new round: its count of steps starts over (or it's another level)
 					const newRound = message.state.level !== state.level || (message.state.steps ?? 0) < (state.steps ?? 0);
 
-					state = { ...message.state, grains: unpack(message.sand) };
+					state = { ...message.state, grains: message.sand ? unpack(message.sand) : (message.state.grains ?? state.grains) };
 					showTools();
 					best = message.best ?? best;
 					// The score to beat is the best from before the round

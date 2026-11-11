@@ -119,10 +119,20 @@ export default class Game extends BaseGame {
 		return { ...super.toSaveState(), state: this.state, mostCaught: this.best, reached: this.reached, levelKeys: levels.map(levelKey) };
 	}
 
-	announce() {
+	// The whole picture as a page draws it: the round without its grains, which go packed as `sand`
+	picture() {
 		const { grains, ...state } = this.state;
 
-		this.broadcast('state', { state, best: this.best, reached: this.reached, sand: pack(grains), players: [...this.players.values()] });
+		return { state, best: this.best, reached: this.reached, sand: pack(grains), players: [...this.players.values()] };
+	}
+
+	announce() {
+		this.broadcast('state', this.picture());
+	}
+
+	// What the framework sends a page by itself (when it opens, say) is that same picture
+	viewFor() {
+		return { ...this.toClient(), ...this.picture() };
 	}
 
 	// Something a player did, from their page: { gameId, playerId, type, ...whatever the type carries }
