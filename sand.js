@@ -250,6 +250,33 @@ export const levels = [
 			{ x: 53, y: 90, width: 14, height: 16, color: 'purple', need: 70 },
 		],
 	},
+	// Rainbow: three whirlwinds, each mixing its own pair of colors into orange, purple or green
+	{
+		par: 150,
+		spouts: [
+			{ x: 10, color: 'yellow', amount: 200 },
+			{ x: 22, color: 'red', amount: 200 },
+			{ x: 35, color: 'red', amount: 200 },
+			{ x: 45, color: 'blue', amount: 200 },
+			{ x: 58, color: 'blue', amount: 200 },
+			{ x: 70, color: 'yellow', amount: 200 },
+		],
+		mixes: [
+			['yellow', 'blue', 'green'],
+			['red', 'yellow', 'orange'],
+			['red', 'blue', 'purple'],
+		],
+		whirls: [
+			{ x: 16, y: 40, size: 9, spin: 1 },
+			{ x: 40, y: 40, size: 9, spin: -1 },
+			{ x: 64, y: 40, size: 9, spin: 1 },
+		],
+		cups: [
+			{ x: 9, y: 90, width: 14, height: 16, color: 'orange', need: 140 },
+			{ x: 33, y: 90, width: 14, height: 16, color: 'purple', need: 140 },
+			{ x: 57, y: 90, width: 14, height: 16, color: 'green', need: 140 },
+		],
+	},
 	// ─── World 3: Wind ───
 	{
 		par: 40,
@@ -682,7 +709,7 @@ export const levels = [
 // The level map's groups, in order: each world's picture and how many levels it holds
 export const worlds = [
 	{ icon: '🏖️', count: 8 },
-	{ icon: '✨', count: 8 },
+	{ icon: '✨', count: 9 },
 	{ icon: '💨', count: 4 },
 	{ icon: '🚚', count: 7 },
 	{ icon: '🪨', count: 6 },
