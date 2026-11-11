@@ -13,6 +13,7 @@ export const STILL_STEPS = 5 * STEPS_PER_SECOND;
 const COLORS = ['yellow', 'blue', 'red', 'green', 'purple', 'orange', 'pink', 'teal', 'gray', 'gold', 'gem'];
 export const GOLD_POINTS = 3;
 export const GEM_POINTS = 10;
+export const MONSTER_POINTS = 25;
 const GEM_CHANCE = 1 / 70;
 // Treasure: never the wrong color, never painted, mixed or washed away
 const treasure = color => color === 'gold' || color === 'gem';
@@ -1069,7 +1070,21 @@ const tallyStep = (round, walls) => {
 		const picked = take(([, , color], cup) => treasure(color) || color === cup.color);
 
 		for (const [, , color] of picked) tally.score += color === 'gem' ? GEM_POINTS : color === 'gold' ? GOLD_POINTS : 1;
-		if (!picked.length) tally.phase = 'wrong';
+		if (!picked.length) {
+			tally.phase = 'monsters';
+			tally.monsters = round.poofed ?? 0;
+		}
+
+		return true;
+	}
+
+	// Every monster that went poof in lava: a big bonus, one at a time
+	if (tally.phase === 'monsters') {
+		if (round.steps % 15) return false;
+		if (tally.monsters > 0) {
+			tally.monsters--;
+			tally.score += MONSTER_POINTS;
+		} else tally.phase = 'wrong';
 
 		return true;
 	}

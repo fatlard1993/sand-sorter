@@ -624,7 +624,7 @@ export const boardPainter = pen => {
 
 			bigText(pen, `⏳ ${tally ? tally.score : state.caught ?? 0}`, width / 2, height / 3, width / 6, hex(colors.yellow));
 			if (tally && tally.phase !== 'done')
-				bigText(pen, { right: '✅ ➕', wrong: '❌ ➖', lines: '✏️ ➖' }[tally.phase], width / 2, height / 3 + width / 7, width / 10, hex(colors.white));
+				bigText(pen, { right: '✅ ➕', monsters: '👾 ➕', wrong: '❌ ➖', lines: '✏️ ➖' }[tally.phase], width / 2, height / 3 + width / 7, width / 10, hex(colors.white));
 			// Counted: a bouncing pointer says a tap goes on to the next level
 			if (tally?.phase === 'done')
 				bigText(pen, '👉 ➡️', width / 2, height * 0.6 + Math.sin(performance.now() / 200) * SCALE, width / 6, hex(colors.white));
