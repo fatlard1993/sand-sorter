@@ -13,7 +13,6 @@ export const STILL_STEPS = 5 * STEPS_PER_SECOND;
 const COLORS = ['yellow', 'blue', 'red', 'green', 'purple', 'orange', 'pink', 'teal', 'gray', 'gold', 'gem'];
 export const GOLD_POINTS = 3;
 export const GEM_POINTS = 10;
-export const MONSTER_POINTS = 25;
 const GEM_CHANCE = 1 / 70;
 // Treasure: never the wrong color, never painted, mixed or washed away
 const treasure = color => color === 'gold' || color === 'gem';
@@ -595,57 +594,6 @@ export const levels = [
 			{ x: 60, y: 60, width: 14, height: 16, color: 'orange', need: 75 },
 		],
 	},
-	// A sneaky monster creeps along the bottom and eats sand from the jars; tap it to bonk it back home
-	{
-		par: 100,
-		spouts: [{ x: 20, color: 'red', amount: 300 }],
-		lavas: [{ x: 36, y: 70, width: 18, height: 8 }],
-		monsters: [{ x: 0, y: 102, every: 8 }],
-		cups: [
-			{ x: 14, y: 84, width: 14, height: 16, color: 'red', need: 120 },
-			{ x: 60, y: 84, width: 14, height: 16, color: 'red', need: 120 },
-		],
-	},
-	// Two monsters creep in from both sides, but a lava pit slides along the floor between the jars: they may walk
-	// right into it and go poof
-	{
-		par: 110,
-		spouts: [
-			{ x: 34, color: 'yellow', amount: 300 },
-			{ x: 46, color: 'blue', amount: 300 },
-		],
-		lavas: [{ x: 34, y: 104, width: 12, height: 5, slide: { from: 30, to: 40, every: 10 } }],
-		monsters: [
-			{ x: 0, y: 102, every: 9 },
-			{ x: 74, y: 102, every: 9, heading: -1 },
-		],
-		cups: [
-			{ x: 13, y: 84, width: 14, height: 16, color: 'yellow', need: 120 },
-			{ x: 53, y: 84, width: 14, height: 16, color: 'blue', need: 120 },
-		],
-	},
-	// A monster trap: the monster walks its beat between the jars, eating from them, but it can't resist sand on the
-	// floor. Drop some past the lava and it'll walk right in
-	{
-		par: 100,
-		spouts: [
-			{ x: 22, color: 'purple', amount: 500 },
-			{ x: 52, color: 'purple', amount: 500 },
-		],
-		lavas: [{ x: 64, y: 102, width: 9, height: 7 }],
-		// A little ledge on the floor past the lava, where bait can sit
-		walls: [
-			[
-				[73, 106],
-				[79, 106],
-			],
-		],
-		monsters: [{ x: 34, y: 102, every: 7, munch: 2, patrol: { from: 14, to: 54 } }],
-		cups: [
-			{ x: 15, y: 84, width: 14, height: 16, color: 'purple', need: 150 },
-			{ x: 45, y: 84, width: 14, height: 16, color: 'purple', need: 150 },
-		],
-	},
 	// Wind blows the sand toward the lava; a line has to shield it
 	{
 		par: 90,
@@ -739,7 +687,7 @@ export const worlds = [
 	{ icon: '🚚', count: 7 },
 	{ icon: '🪨', count: 6 },
 	{ icon: '❄️', count: 3 },
-	{ icon: '🌋', count: 9 },
+	{ icon: '🌋', count: 6 },
 	{ icon: '🏆', count: 3 },
 ];
 
@@ -779,8 +727,6 @@ const things = [
 	[level => level.lavas, '🌋 Lava burns sand'],
 	[level => level.lavas, '🧊 Water turns lava to rock'],
 	[level => level.spouts.some(spout => spout.volcano), '🌋 The volcano shoots sand up'],
-	[level => level.monsters, '👾 Tap the monster to stop it'],
-	[level => level.monsters?.some(monster => monster.patrol), '🪤 Sand on the floor lures monsters'],
 	[level => level.ices, '❄️ Sand slides on ice'],
 ];
 
@@ -818,9 +764,6 @@ export const newRound = level => ({
 	burned: 0,
 	// Rock: what lava becomes when water meets it; sand sits on it like a wall
 	rocks: [],
-	// Sneaky monsters: they creep along the bottom and eat sand out of any jar they reach, until a tap bonks them home
-	monsters: (levels[level].monsters ?? []).map(monster => ({ heading: 1, ...monster, home: monster.x, start: monster.heading ?? 1, dizzy: 0 })),
-	poofed: 0,
 	// Ice: slippery lines that sand skates along fast, even when they're flat, until it hits something or the end
 	ices: levels[level].ices ?? [],
 	// Color recipes: two colors of sand that touch blend into a third, like yellow and blue making green
@@ -1006,96 +949,6 @@ const slideLavas = round => {
 	return moved;
 };
 
-// Each monster creeps a cell every few steps, turning at the edges; at a jar it nibbles a grain off the top now and
-// then. A bonked monster is dizzy for a while and doesn't move. It all stops once every spout is empty.
-const MONSTER_SIZE = 6;
-
-// Sand lying on the floor, outside every jar: monsters can't resist it, and go after the nearest
-const baitOf = round =>
-	round.grains.filter(([x, y]) => y >= HEIGHT - 10 && !round.cups.some(cup => inBox(cup, x, y)));
-
-const creepMonsters = round => {
-	if (!round.monsters?.length) return false;
-
-	const bait = baitOf(round);
-
-	// They rest once every spout is empty and there's no sand left on the floor to chase
-	if (!bait.length && round.spouts.every((spout, at) => round.poured[at] >= spout.amount)) return false;
-
-	let changed = false;
-
-	// A monster that walks into lava goes poof, gone for the round
-	const burning = round.monsters.filter(({ x, y }) =>
-		round.lavas?.some(lava => x + MONSTER_SIZE > lava.x && x < lava.x + lava.width && y + MONSTER_SIZE > lava.y && y < lava.y + lava.height),
-	);
-
-	if (burning.length) {
-		round.monsters = round.monsters.filter(monster => !burning.includes(monster));
-		round.poofed = (round.poofed ?? 0) + burning.length;
-		changed = true;
-	}
-
-	for (const monster of round.monsters) {
-		if (monster.dizzy > 0) {
-			monster.dizzy--;
-			changed ||= monster.dizzy === 0;
-			continue;
-		}
-
-		const middle = monster.x + MONSTER_SIZE / 2;
-		const nearest = bait.reduce((best, grain) => (!best || Math.abs(grain[0] - middle) < Math.abs(best[0] - middle) ? grain : best), null);
-
-		if (round.steps % monster.every === 0) {
-			// Chasing floor sand it heads straight for it, lava or no lava (that's the trap); otherwise it walks its
-			// beat, between its ends or the box's sides
-			const { from = 0, to = WIDTH - MONSTER_SIZE } = monster.patrol ?? {};
-
-			if (nearest) monster.heading = Math.sign(nearest[0] - middle) || monster.heading;
-			else if (monster.x + monster.heading < from || monster.x + monster.heading > to) monster.heading = -monster.heading;
-			monster.x = Math.max(0, Math.min(WIDTH - MONSTER_SIZE, monster.x + monster.heading));
-			changed = true;
-		}
-
-		// Floor sand it reaches, it gobbles up
-		const underfoot = bait.filter(([x]) => x >= monster.x && x < monster.x + MONSTER_SIZE);
-
-		if (underfoot.length && round.steps % 2 === 0) {
-			round.grains.splice(round.grains.indexOf(underfoot[0]), 1);
-			round.eaten = (round.eaten ?? 0) + 1;
-			changed = true;
-		}
-
-		const cup = round.cups.find(({ x, width }) => monster.x + MONSTER_SIZE > x && monster.x < x + width);
-
-		if (cup && round.steps % (monster.munch ?? 4) === 0) {
-			const inside = round.grains.filter(([x, y]) => inBox(cup, x, y)).sort((one, two) => one[1] - two[1]);
-
-			if (inside.length) {
-				round.grains.splice(round.grains.indexOf(inside[0]), 1);
-				round.eaten = (round.eaten ?? 0) + 1;
-				changed = true;
-			}
-		}
-	}
-
-	return changed;
-};
-
-// A tap near a monster bonks it: back home it goes, dizzy for two seconds
-export const bonk = (round, [atX, atY]) => {
-	const monster = round.monsters?.find(
-		({ x, y }) => Math.hypot(atX - (x + MONSTER_SIZE / 2), atY - (y + MONSTER_SIZE / 2)) < MONSTER_SIZE * 1.5,
-	);
-
-	if (!monster) return false;
-
-	monster.x = monster.home;
-	monster.heading = monster.start ?? 1;
-	monster.dizzy = 2 * STEPS_PER_SECOND;
-
-	return true;
-};
-
 // Counting the score at the end of a won round, a few grains a step so it can be watched: first the sand in the jar
 // of its own color goes, each grain a point up (gold and gems worth more); then the sand in the wrong jar, each a point
 // down; then the lines are rubbed out from their ends, a point down for every cell of line
@@ -1112,10 +965,9 @@ const tallyStep = (round, walls) => {
 	const right = ([, , color], cup) => treasure(color) || color === cup.color;
 	const wrong = ([, , color], cup) => !treasure(color) && color !== cup.color;
 	const inkLeft = () => round.lines.reduce((total, { points }) => total + Math.max(1, inkOf(points)), 0);
-	const order = ['right', 'monsters', 'wrong', 'lines', 'done'];
+	const order = ['right', 'wrong', 'lines', 'done'];
 	const amount = {
 		right: () => matching(right).length,
-		monsters: () => round.poofed ?? 0,
 		wrong: () => matching(wrong).length,
 		lines: () => inkLeft(),
 		done: () => 1,
@@ -1127,7 +979,6 @@ const tallyStep = (round, walls) => {
 		tally.phase = phase;
 		tally.pause = phase === 'done' ? 0 : TALLY_PAUSE;
 		tally.rate = Math.max(1, Math.ceil(amount[phase]() / TALLY_BEATS));
-		tally.monsters = round.poofed ?? 0;
 
 		return true;
 	};
@@ -1155,24 +1006,12 @@ const tallyStep = (round, walls) => {
 	if (tally.phase === 'right') {
 		const picked = take(right);
 
-		if (!picked.length) return next('monsters');
+		if (!picked.length) return next('wrong');
 
 		const gained = picked.reduce((total, [, , color]) => total + (color === 'gem' ? GEM_POINTS : color === 'gold' ? GOLD_POINTS : 1), 0);
 
 		tally.score += gained;
 		tally.last = { x: picked[0][0], y: picked[0][1], change: gained };
-
-		return true;
-	}
-
-	// Every monster that went poof in lava: a big bonus, one at a time
-	if (tally.phase === 'monsters') {
-		if (!tally.monsters) return next('wrong');
-		if (round.steps % (TALLY_BEAT * 10)) return false;
-
-		tally.monsters--;
-		tally.score += MONSTER_POINTS;
-		tally.last = { x: WIDTH / 2, y: HEIGHT / 2, change: MONSTER_POINTS };
 
 		return true;
 	}
@@ -1242,7 +1081,7 @@ export const step = (round, walls) => {
 
 	const slid = round.wait > 0 ? false : Boolean(slideCups(round, walls) | slideSliders(round, walls));
 	const taken = new Uint8Array(walls);
-	let changed = slid || (round.wait > 0 ? false : slideSpouts(round) | slideLavas(round) | creepMonsters(round));
+	let changed = slid || (round.wait > 0 ? false : slideSpouts(round) | slideLavas(round));
 
 	for (const [x, y] of round.grains) taken[index(x, y)] = 1;
 

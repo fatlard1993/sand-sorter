@@ -11,7 +11,6 @@ import {
 	liftOutOfWalls,
 	linesNear,
 	newRound,
-	bonk,
 	pack,
 	step,
 	worlds,
@@ -92,14 +91,14 @@ export default class Game extends BaseGame {
 
 		if (!changed) return;
 
-		const { grains, cups, spouts, sliders, lavas, rocks, waters, monsters, eaten, poofed, won, spoiled, wait, caught, painted, dissolved, burned, still, level } = this.state;
+		const { grains, cups, spouts, sliders, lavas, rocks, waters, won, spoiled, wait, caught, painted, dissolved, burned, still, level } = this.state;
 
 		// The score counted up at the end of a won round is the one kept
 		const { tally, lines } = this.state;
 
 		if (tally?.phase === 'done' && !(this.best[level] >= tally.score)) this.best[level] = Math.max(0, tally.score);
 
-		this.broadcast('sand', { sand: pack(grains), cups, spouts, sliders, lavas, rocks, waters, monsters, eaten, poofed, won, spoiled, wait, caught, painted, dissolved, burned, still, best: this.best, ...(tally ? { tally, lines } : {}) });
+		this.broadcast('sand', { sand: pack(grains), cups, spouts, sliders, lavas, rocks, waters, won, spoiled, wait, caught, painted, dissolved, burned, still, best: this.best, ...(tally ? { tally, lines } : {}) });
 		this.save();
 	}
 
@@ -139,8 +138,8 @@ export default class Game extends BaseGame {
 	receive({ type, playerId, line, stroke, at, level, sieve }) {
 		if (!this.players.has(playerId)) return;
 
-		// Once the score is being counted the round is over: nothing more is drawn, wiped, dropped or bonked
-		if (this.state.tally && ['line', 'erase', 'water', 'whirl', 'wish', 'bonk'].includes(type)) return;
+		// Once the score is being counted the round is over: nothing more is drawn, wiped or dropped
+		if (this.state.tally && ['line', 'erase', 'water', 'whirl', 'wish'].includes(type)) return;
 
 		// Only the tools this level gives
 		const tools = this.state.tools ?? [];
@@ -170,10 +169,6 @@ export default class Game extends BaseGame {
 			const y = Math.round(Math.min(HEIGHT - WATER_SIZE.height, Math.max(0, clamp(at[1], HEIGHT) - WATER_SIZE.height / 2)));
 
 			this.state.waters.push({ x, y, ...WATER_SIZE, by: playerId });
-		}
-
-		if (type === 'bonk' && Array.isArray(at)) {
-			if (!bonk(this.state, [clamp(at[0], WIDTH), clamp(at[1], HEIGHT)])) return;
 		}
 
 		if (type === 'wish' && Array.isArray(at)) {

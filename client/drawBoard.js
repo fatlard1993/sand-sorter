@@ -573,12 +573,6 @@ export const boardPainter = pen => {
 		drawWhirls(pen, state.whirls);
 		drawWaters(pen, state.waters);
 		drawLavas(pen, state.lavas);
-		// Monsters: a creeping, bobbing 👾, or a dizzy 😵 after a bonk
-		for (const { x, y, dizzy } of state.monsters ?? []) {
-			const bob = dizzy > 0 ? 0 : Math.abs(Math.sin(performance.now() / 150)) * SCALE;
-
-			bigText(pen, dizzy > 0 ? '😵' : '👾', (x + 3) * SCALE, (y + 3) * SCALE - bob, SCALE * 7, hex(colors.white));
-		}
 		// Rock that was lava: dark and lumpy, still glowing a little at the cracks
 		for (const { x, y, width, height } of state.rocks ?? []) {
 			pen.save();
@@ -655,7 +649,7 @@ export const boardPainter = pen => {
 
 			// What's being counted, big and throbbing in the pause before it starts, then smaller under the score
 			if (tally && tally.phase !== 'done') {
-				const label = { right: '✅ ➕', monsters: '👾 ➕', wrong: '❌ ➖', lines: '✏️ ➖' }[tally.phase];
+				const label = { right: '✅ ➕', wrong: '❌ ➖', lines: '✏️ ➖' }[tally.phase];
 
 				if (tally.pause > 0)
 					bigText(pen, label, width / 2, height / 3 + width / 5, (width / 6) * (1 + Math.abs(Math.sin(now / 150)) * 0.15), hex(colors.white));

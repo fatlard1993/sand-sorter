@@ -15,12 +15,11 @@ Ben dreamed this game up and keeps deciding what it does next; Claude, by way of
   - **+3** for gold, which a wish drops: tap a shooting star as it flies by.
   - **+10** for a gem, which turns up now and then in the pour.
   - Gold and gems count in any jar.
-  - **+25** for each sneaky monster that walked into lava and went poof.
   - **-1** for each grain in a jar of the wrong color.
   - **-1** for each bit of line, as the lines are rubbed out at the end. Short lines score more.
 
   Each level keeps its best score, and beating it is a party. ⏳ at the top is the best of every level added up.
-- **47 levels** across eight worlds, each opened by winning the one before; 🗺️ picks any level already reached. Along the way:
+- **45 levels** across eight worlds, each opened by winning the one before; 🗺️ picks any level already reached. Along the way:
   - paint boxes that change sand's color, and wind
   - jars, spouts and walls that slide
   - big and tiny sand, with a sieve pen to split them
@@ -29,7 +28,6 @@ Ben dreamed this game up and keeps deciding what it does next; Claude, by way of
   - ice that sand skates along
   - lava that burns sand up, and turns to rock where water meets it
   - a volcano that shoots sand up
-  - monsters that sneak in to eat a jar's sand until a tap bonks them home; they chase any sand on the floor, so a little dropped past the lava lures them in
 
   Some levels hand out extra tools too: water pools or whirlwinds of your own to drop in. The big final level throws a moving spout, wind, a moving wall and paint in all at once.
 - **Play together**: anyone who joins draws in their own color on the same board. The ➕👫 button shows a QR code for a phone to join with.

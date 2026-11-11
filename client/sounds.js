@@ -112,14 +112,6 @@ export const sounds = {
 		source.connect(filter).connect(gain).connect(audio.destination);
 		source.start();
 	},
-	// The monster: a crunchy chomp when it eats sand, and a springy boing when it's bonked
-	chomp: () => note(180, { length: 0.08, type: 'square', volume: 0.06, slideTo: 90 }),
-	bonk: () => {
-		note(300, { length: 0.25, type: 'triangle', volume: 0.12, slideTo: 900 });
-		note(900, { start: 0.12, length: 0.25, type: 'triangle', volume: 0.08, slideTo: 300 });
-	},
-	// A monster burning up: a falling whoop
-	poof: () => note(700, { length: 0.5, type: 'sawtooth', volume: 0.06, slideTo: 80 }),
 	// Counting the score: a blip that climbs as points go up, and a low one for each point taken off
 	tally: (up, score) =>
 		up

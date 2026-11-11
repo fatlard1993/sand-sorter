@@ -60,8 +60,10 @@ const Tools = styled(
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
-		gap: ${space.sm};
-		font-size: 1.5em;
+		gap: ${space.md};
+		font-size: 2.4em;
+		flex-shrink: 0;
+		cursor: default;
 	`,
 );
 
@@ -168,8 +170,12 @@ export default class Play extends View {
 		drawTeam();
 		const stage = new Stage({ appendTo: board });
 		const fit = new Fit({ appendTo: stage });
-		const tools = new Tools({ appendTo: stage });
 		const box = new Box({ tag: 'canvas', appendTo: fit });
+		// The drawing tools sit right against the sand box's side
+		const tools = new Tools({ appendTo: fit });
+		const TOOLS_GAP = 12;
+
+		tools.elem.style.marginLeft = `${TOOLS_GAP}px`;
 
 		const canvas = box.elem;
 		const pen = canvas.getContext('2d');
@@ -181,7 +187,10 @@ export default class Play extends View {
 		const sizer = new ResizeObserver(() =>
 			requestAnimationFrame(() => {
 				const border = 4;
-				const room = Math.min((fit.elem.clientWidth - border) / width, (fit.elem.clientHeight - border) / height);
+				const room = Math.min(
+					(fit.elem.clientWidth - border - tools.elem.offsetWidth - TOOLS_GAP) / width,
+					(fit.elem.clientHeight - border) / height,
+				);
 				const sizeWidth = `${Math.max(0, Math.floor(room * width))}px`;
 				const sizeHeight = `${Math.max(0, Math.floor(room * height))}px`;
 
@@ -321,6 +330,9 @@ export default class Play extends View {
 		};
 
 		fit.elem.addEventListener('pointerdown', event => {
+			// A tap on a tool is the tool's, not a stroke
+			if (tools.elem.contains(event.target)) return;
+
 			fit.elem.setPointerCapture(event.pointerId);
 
 			// A round that's over: a tap on the board goes on to the next level once the score is counted, or tries
@@ -332,17 +344,6 @@ export default class Play extends View {
 			}
 			if (state.spoiled) {
 				socket.send({ gameId, playerId, type: 'restart' });
-
-				return;
-			}
-
-			// A tap on a monster bonks it, whatever tool is in hand
-			const [gridX, gridY] = toGrid(event);
-			const hit = state.monsters?.some(({ x, y }) => Math.hypot(gridX - (x + 3), gridY - (y + 3)) < 9);
-
-			if (hit) {
-				socket.send({ gameId, playerId, type: 'bonk', at: [gridX, gridY] });
-				sounds.bonk();
 
 				return;
 			}
@@ -467,17 +468,10 @@ export default class Play extends View {
 			const leftNow = after.won || after.spoiled ? 0 : left(after.still ?? 0);
 
 			if (leftNow && leftNow !== left(before.still ?? 0)) sounds.tick(leftNow % 2);
-			if ((after.eaten ?? 0) > (before.eaten ?? 0)) sounds.chomp();
 			// The score being counted: a blip up for each point gained, a blip down for each one lost
 			if (after.tally && before.tally && after.tally.score !== before.tally.score && Date.now() - tallyAt > 40) {
 				tallyAt = Date.now();
 				sounds.tally(after.tally.score > before.tally.score, after.tally.score);
-			}
-			if ((after.poofed ?? 0) > (before.poofed ?? 0)) {
-				sounds.sizzle();
-				sounds.poof();
-				party = together(party, fireworks(canvas.width, canvas.height, 2, bangs));
-				redraw();
 			}
 			if ((after.rocks?.length ?? 0) > (before.rocks?.length ?? 0)) {
 				sounds.sizzle();
@@ -521,13 +515,13 @@ export default class Play extends View {
 		let drawnAt = 0;
 		let pump;
 		const showSand = message => {
-			const { sand, cups, spouts, sliders, lavas, rocks, waters, monsters, eaten, poofed, tally, lines, won, spoiled, wait, caught, painted, dissolved, burned, still } = message;
+			const { sand, cups, spouts, sliders, lavas, rocks, waters, tally, lines, won, spoiled, wait, caught, painted, dissolved, burned, still } = message;
 
 			playSounds(state, message);
 
 			const gemsBefore = gemsInCups(state);
 
-			state = { ...state, grains: unpack(sand), cups, spouts: spouts ?? state.spouts, sliders: sliders ?? state.sliders, lavas: lavas ?? state.lavas, rocks: rocks ?? state.rocks, waters: waters ?? state.waters, monsters: monsters ?? state.monsters, eaten, poofed, tally, lines: lines ?? state.lines, won, spoiled, wait, caught, painted, dissolved, burned, still };
+			state = { ...state, grains: unpack(sand), cups, spouts: spouts ?? state.spouts, sliders: sliders ?? state.sliders, lavas: lavas ?? state.lavas, rocks: rocks ?? state.rocks, waters: waters ?? state.waters, tally, lines: lines ?? state.lines, won, spoiled, wait, caught, painted, dissolved, burned, still };
 			if (gemsInCups(state) > gemsBefore) sounds.gem();
 			best = message.best ?? best;
 		};
@@ -536,7 +530,7 @@ export default class Play extends View {
 
 			// Stars keep twinkling and wind keeps blowing on screen even while the sand is still
 			if (!frames.length || now < showAt) {
-				if (now - drawnAt > (state.winds?.length || state.whirls?.length || state.waters?.length || state.lavas?.length || state.monsters?.length || state.tally ? 33 : 66)) {
+				if (now - drawnAt > (state.winds?.length || state.whirls?.length || state.waters?.length || state.lavas?.length || state.tally ? 33 : 66)) {
 					drawnAt = now;
 					draw();
 				}
