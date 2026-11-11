@@ -621,6 +621,52 @@ export const levels = [
 			{ x: 60, y: 60, width: 14, height: 16, color: 'orange', need: 75 },
 		],
 	},
+	// Lava stairs: sand drops down three ledges, with a lava pit waiting beside each one
+	{
+		par: 90,
+		spouts: [{ x: 8, color: 'yellow', amount: 350 }],
+		walls: [
+			[
+				[0, 30],
+				[22, 34],
+			],
+			[
+				[30, 52],
+				[50, 56],
+			],
+		],
+		lavas: [
+			{ x: 24, y: 70, width: 10, height: 8 },
+			{ x: 52, y: 70, width: 10, height: 8 },
+		],
+		cups: [{ x: 62, y: 90, width: 14, height: 16, color: 'yellow', need: 110 }],
+	},
+	// A lava lake: the whole floor is lava but for the jar, too wide to steer around; water can turn some to rock
+	{
+		par: 90,
+		spouts: [{ x: 12, color: 'blue', amount: 350 }],
+		lavas: [
+			{ x: 0, y: 74, width: 40, height: 6 },
+			{ x: 40, y: 74, width: 22, height: 6 },
+		],
+		cups: [{ x: 64, y: 90, width: 14, height: 16, color: 'blue', need: 110 }],
+	},
+	// Two lava pools slide back and forth, crossing under the sand, with a jar on each side
+	{
+		par: 110,
+		spouts: [
+			{ x: 30, color: 'pink', amount: 300 },
+			{ x: 50, color: 'teal', amount: 300 },
+		],
+		lavas: [
+			{ x: 10, y: 66, width: 14, height: 7, slide: { from: 6, to: 60, every: 4 } },
+			{ x: 56, y: 66, width: 14, height: 7, slide: { from: 6, to: 60, every: 5 } },
+		],
+		cups: [
+			{ x: 4, y: 90, width: 14, height: 16, color: 'pink', need: 100 },
+			{ x: 62, y: 90, width: 14, height: 16, color: 'teal', need: 100 },
+		],
+	},
 	// Wind blows the sand toward the lava; a line has to shield it
 	{
 		par: 90,
@@ -714,7 +760,7 @@ export const worlds = [
 	{ icon: '🚚', count: 7 },
 	{ icon: '🪨', count: 6 },
 	{ icon: '❄️', count: 3 },
-	{ icon: '🌋', count: 6 },
+	{ icon: '🌋', count: 9 },
 	{ icon: '🏆', count: 3 },
 ];
 
