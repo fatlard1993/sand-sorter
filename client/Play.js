@@ -8,6 +8,8 @@ import { invite } from './Invite.js';
 import { pickLevel } from './LevelPicker.js';
 import { confetti, fireworks, together } from './confetti.js';
 import { sounds } from './sounds.js';
+import ice from './sounds/ice.mp3';
+import lava from './sounds/lava.mp3';
 import sorting from './sounds/sorting.mp3';
 
 const Board = styled(
@@ -195,9 +197,16 @@ export default class Play extends View {
 
 		this._toolbar.options.left = [new Link({ textContent: '🏠', href: '#/hub', variant: 'button' }), status];
 		// A cozy tune loops under the game, starting with the first tap, and the speaker button turns it off
-		const music = createSound({ music: { sorting } });
+		// The ice and lava worlds have songs of their own; every other world plays the cozy one
+		const music = createSound({ music: { sorting, ice, lava } });
+		const songFor = level => {
+			let first = 0;
+			const world = (game.worlds ?? []).find(({ count }) => level < (first += count));
 
-		music.music('sorting');
+			return { '❄️': 'ice', '🌋': 'lava' }[world?.icon] ?? 'sorting';
+		};
+		const playSong = () => music.music(songFor(state.level));
+
 		this.addCleanup('music', () => music.destroy());
 		this._toolbar.options.right = [team, buttons, new SoundToggle({ sound: music })];
 
@@ -263,6 +272,7 @@ export default class Play extends View {
 		};
 
 		showTools();
+		playSong();
 
 		let party;
 		let wished;
@@ -560,6 +570,7 @@ export default class Play extends View {
 
 					state = { ...message.state, grains: message.sand ? unpack(message.sand) : (message.state.grains ?? state.grains) };
 					showTools();
+					playSong();
 					best = message.best ?? best;
 					// The score to beat is the best from before the round
 					if (newRound) {
