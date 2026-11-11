@@ -624,6 +624,28 @@ export const levels = [
 			{ x: 53, y: 84, width: 14, height: 16, color: 'blue', need: 120 },
 		],
 	},
+	// A monster trap: the monster walks its beat between the jars, eating from them, but it can't resist sand on the
+	// floor. Drop some past the lava and it'll walk right in
+	{
+		par: 100,
+		spouts: [
+			{ x: 22, color: 'purple', amount: 500 },
+			{ x: 52, color: 'purple', amount: 500 },
+		],
+		lavas: [{ x: 64, y: 102, width: 9, height: 7 }],
+		// A little ledge on the floor past the lava, where bait can sit
+		walls: [
+			[
+				[73, 106],
+				[79, 106],
+			],
+		],
+		monsters: [{ x: 34, y: 102, every: 7, munch: 2, patrol: { from: 14, to: 54 } }],
+		cups: [
+			{ x: 15, y: 84, width: 14, height: 16, color: 'purple', need: 150 },
+			{ x: 45, y: 84, width: 14, height: 16, color: 'purple', need: 150 },
+		],
+	},
 	// Wind blows the sand toward the lava; a line has to shield it
 	{
 		par: 90,
@@ -717,7 +739,7 @@ export const worlds = [
 	{ icon: '🚚', count: 7 },
 	{ icon: '🪨', count: 6 },
 	{ icon: '❄️', count: 3 },
-	{ icon: '🌋', count: 8 },
+	{ icon: '🌋', count: 9 },
 	{ icon: '🏆', count: 3 },
 ];
 
@@ -758,6 +780,7 @@ const things = [
 	[level => level.lavas, '🧊 Water turns lava to rock'],
 	[level => level.spouts.some(spout => spout.volcano), '🌋 The volcano shoots sand up'],
 	[level => level.monsters, '👾 Tap the monster to stop it'],
+	[level => level.monsters?.some(monster => monster.patrol), '🪤 Sand on the floor lures monsters'],
 	[level => level.ices, '❄️ Sand slides on ice'],
 ];
 
@@ -987,8 +1010,17 @@ const slideLavas = round => {
 // then. A bonked monster is dizzy for a while and doesn't move. It all stops once every spout is empty.
 const MONSTER_SIZE = 6;
 
+// Sand lying on the floor, outside every jar: monsters can't resist it, and go after the nearest
+const baitOf = round =>
+	round.grains.filter(([x, y]) => y >= HEIGHT - 10 && !round.cups.some(cup => inBox(cup, x, y)));
+
 const creepMonsters = round => {
-	if (!round.monsters?.length || round.spouts.every((spout, at) => round.poured[at] >= spout.amount)) return false;
+	if (!round.monsters?.length) return false;
+
+	const bait = baitOf(round);
+
+	// They rest once every spout is empty and there's no sand left on the floor to chase
+	if (!bait.length && round.spouts.every((spout, at) => round.poured[at] >= spout.amount)) return false;
 
 	let changed = false;
 
@@ -1010,15 +1042,32 @@ const creepMonsters = round => {
 			continue;
 		}
 
+		const middle = monster.x + MONSTER_SIZE / 2;
+		const nearest = bait.reduce((best, grain) => (!best || Math.abs(grain[0] - middle) < Math.abs(best[0] - middle) ? grain : best), null);
+
 		if (round.steps % monster.every === 0) {
-			if (monster.x + monster.heading < 0 || monster.x + monster.heading > WIDTH - MONSTER_SIZE) monster.heading = -monster.heading;
-			monster.x += monster.heading;
+			// Chasing floor sand it heads straight for it, lava or no lava (that's the trap); otherwise it walks its
+			// beat, between its ends or the box's sides
+			const { from = 0, to = WIDTH - MONSTER_SIZE } = monster.patrol ?? {};
+
+			if (nearest) monster.heading = Math.sign(nearest[0] - middle) || monster.heading;
+			else if (monster.x + monster.heading < from || monster.x + monster.heading > to) monster.heading = -monster.heading;
+			monster.x = Math.max(0, Math.min(WIDTH - MONSTER_SIZE, monster.x + monster.heading));
+			changed = true;
+		}
+
+		// Floor sand it reaches, it gobbles up
+		const underfoot = bait.filter(([x]) => x >= monster.x && x < monster.x + MONSTER_SIZE);
+
+		if (underfoot.length && round.steps % 2 === 0) {
+			round.grains.splice(round.grains.indexOf(underfoot[0]), 1);
+			round.eaten = (round.eaten ?? 0) + 1;
 			changed = true;
 		}
 
 		const cup = round.cups.find(({ x, width }) => monster.x + MONSTER_SIZE > x && monster.x < x + width);
 
-		if (cup && round.steps % 4 === 0) {
+		if (cup && round.steps % (monster.munch ?? 4) === 0) {
 			const inside = round.grains.filter(([x, y]) => inBox(cup, x, y)).sort((one, two) => one[1] - two[1]);
 
 			if (inside.length) {

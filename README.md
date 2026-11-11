@@ -29,7 +29,7 @@ Ben dreamed this game up and keeps deciding what it does next; Claude, by way of
   - ice that sand skates along
   - lava that burns sand up, and turns to rock where water meets it
   - a volcano that shoots sand up
-  - monsters that sneak in to eat a jar's sand until a tap bonks them home
+  - monsters that sneak in to eat a jar's sand until a tap bonks them home; they chase any sand on the floor, so a little dropped past the lava lures them in
 
   Some levels hand out extra tools too: water pools or whirlwinds of your own to drop in. The big final level throws a moving spout, wind, a moving wall and paint in all at once.
 - **Play together**: anyone who joins draws in their own color on the same board. The ➕👫 button shows a QR code for a phone to join with.
