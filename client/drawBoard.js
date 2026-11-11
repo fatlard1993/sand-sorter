@@ -553,6 +553,11 @@ const drawStill = (width, height, state, players) => {
 export const boardPainter = pen => {
 	let still;
 	let stillFor;
+	// The score count's show: when the score last changed and which way, and the +1s and -1s floating up from where
+	let shownScore;
+	let changedAt = 0;
+	let rising = true;
+	let popups = [];
 
 	return (state, drawing, players = [], me) => {
 		const { width, height } = pen.canvas;
@@ -621,10 +626,41 @@ export const boardPainter = pen => {
 		// Won: the score as it's counted, with what's being counted under it (right sand, wrong sand, lines)
 		if (state.won) {
 			const { tally } = state;
+			const now = performance.now();
 
-			bigText(pen, `⏳ ${tally ? tally.score : state.caught ?? 0}`, width / 2, height / 3, width / 6, hex(colors.yellow));
-			if (tally && tally.phase !== 'done')
-				bigText(pen, { right: '✅ ➕', monsters: '👾 ➕', wrong: '❌ ➖', lines: '✏️ ➖' }[tally.phase], width / 2, height / 3 + width / 7, width / 10, hex(colors.white));
+			if (tally && shownScore !== undefined && tally.score !== shownScore) {
+				rising = tally.score > shownScore;
+				changedAt = now;
+				if (tally.last)
+					popups.push({ x: (tally.last.x + 0.5) * SCALE, y: (tally.last.y + 0.5) * SCALE, change: tally.last.change, at: now });
+			}
+			shownScore = tally?.score;
+
+			// Each +1 or -1 floats up from the grain or line it came from, and fades
+			popups = popups.filter(({ at }) => now - at < 900);
+			for (const { x, y, change, at } of popups) {
+				const age = (now - at) / 900;
+
+				pen.save();
+				pen.globalAlpha = 1 - age;
+				bigText(pen, change > 0 ? `+${change}` : String(change), x, y - age * SCALE * 10, SCALE * 4.5, hex(change > 0 ? colors.lightest(colors.green) : colors.lightest(colors.red)));
+				pen.restore();
+			}
+
+			// The score itself jumps a size bigger with every change, green going up and red going down
+			const kick = tally ? Math.max(0, 1 - (now - changedAt) / 250) : 0;
+			const scoreColor = kick > 0 ? (rising ? colors.lightest(colors.green) : colors.lightest(colors.red)) : colors.yellow;
+
+			bigText(pen, `⏳ ${tally ? tally.score : state.caught ?? 0}`, width / 2, height / 3, (width / 6) * (1 + kick * 0.35), hex(scoreColor));
+
+			// What's being counted, big and throbbing in the pause before it starts, then smaller under the score
+			if (tally && tally.phase !== 'done') {
+				const label = { right: '✅ ➕', monsters: '👾 ➕', wrong: '❌ ➖', lines: '✏️ ➖' }[tally.phase];
+
+				if (tally.pause > 0)
+					bigText(pen, label, width / 2, height / 3 + width / 5, (width / 6) * (1 + Math.abs(Math.sin(now / 150)) * 0.15), hex(colors.white));
+				else bigText(pen, label, width / 2, height / 3 + width / 7, width / 10, hex(colors.white));
+			}
 			// Counted: a bouncing pointer says a tap goes on to the next level
 			if (tally?.phase === 'done')
 				bigText(pen, '👉 ➡️', width / 2, height * 0.6 + Math.sin(performance.now() / 200) * SCALE, width / 6, hex(colors.white));

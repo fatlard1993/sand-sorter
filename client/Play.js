@@ -536,7 +536,7 @@ export default class Play extends View {
 
 			// Stars keep twinkling and wind keeps blowing on screen even while the sand is still
 			if (!frames.length || now < showAt) {
-				if (now - drawnAt > (state.winds?.length || state.whirls?.length || state.waters?.length || state.lavas?.length || state.monsters?.length ? 33 : 66)) {
+				if (now - drawnAt > (state.winds?.length || state.whirls?.length || state.waters?.length || state.lavas?.length || state.monsters?.length || state.tally ? 33 : 66)) {
 					drawnAt = now;
 					draw();
 				}

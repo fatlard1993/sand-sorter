@@ -1099,80 +1099,134 @@ export const bonk = (round, [atX, atY]) => {
 // Counting the score at the end of a won round, a few grains a step so it can be watched: first the sand in the jar
 // of its own color goes, each grain a point up (gold and gems worth more); then the sand in the wrong jar, each a point
 // down; then the lines are rubbed out from their ends, a point down for every cell of line
-const TALLY_PER_STEP = 3;
+// The count goes at a pace to watch: a beat every few steps, each phase taking a few seconds however much there is
+// to count (a few grains a beat when there's a lot), with a pause between phases to see what's coming
+const TALLY_BEAT = 3;
+const TALLY_BEATS = 70;
+const TALLY_PAUSE = STEPS_PER_SECOND;
 
 const tallyStep = (round, walls) => {
 	const tally = round.tally;
 	const cupOf = ([x, y]) => round.cups.find(cup => inBox(cup, x, y));
+	const matching = belongs => round.grains.filter(grain => cupOf(grain) && belongs(grain, cupOf(grain)));
+	const right = ([, , color], cup) => treasure(color) || color === cup.color;
+	const wrong = ([, , color], cup) => !treasure(color) && color !== cup.color;
+	const inkLeft = () => round.lines.reduce((total, { points }) => total + Math.max(1, inkOf(points)), 0);
+	const order = ['right', 'monsters', 'wrong', 'lines', 'done'];
+	const amount = {
+		right: () => matching(right).length,
+		monsters: () => round.poofed ?? 0,
+		wrong: () => matching(wrong).length,
+		lines: () => inkLeft(),
+		done: () => 1,
+	};
+	// On to a phase, skipping any with nothing to count
+	const next = phase => {
+		while (!amount[phase]()) phase = order[order.indexOf(phase) + 1];
+
+		tally.phase = phase;
+		tally.pause = phase === 'done' ? 0 : TALLY_PAUSE;
+		tally.rate = Math.max(1, Math.ceil(amount[phase]() / TALLY_BEATS));
+		tally.monsters = round.poofed ?? 0;
+
+		return true;
+	};
 	const take = belongs => {
-		const picked = round.grains
-			.filter(grain => cupOf(grain) && belongs(grain, cupOf(grain)))
+		const picked = matching(belongs)
 			.sort((one, two) => one[1] - two[1])
-			.slice(0, TALLY_PER_STEP);
+			.slice(0, tally.rate);
 
 		round.grains = round.grains.filter(grain => !picked.includes(grain));
 
 		return picked;
 	};
 
-	if (tally.phase === 'right') {
-		const picked = take(([, , color], cup) => treasure(color) || color === cup.color);
+	// A fresh count starts with its first pause
+	if (tally.rate === undefined) return next(tally.phase);
 
-		for (const [, , color] of picked) tally.score += color === 'gem' ? GEM_POINTS : color === 'gold' ? GOLD_POINTS : 1;
-		if (!picked.length) {
-			tally.phase = 'monsters';
-			tally.monsters = round.poofed ?? 0;
-		}
+	if (tally.pause > 0) {
+		tally.pause--;
+
+		return tally.pause === 0;
+	}
+
+	if (round.steps % TALLY_BEAT) return false;
+
+	if (tally.phase === 'right') {
+		const picked = take(right);
+
+		if (!picked.length) return next('monsters');
+
+		const gained = picked.reduce((total, [, , color]) => total + (color === 'gem' ? GEM_POINTS : color === 'gold' ? GOLD_POINTS : 1), 0);
+
+		tally.score += gained;
+		tally.last = { x: picked[0][0], y: picked[0][1], change: gained };
 
 		return true;
 	}
 
 	// Every monster that went poof in lava: a big bonus, one at a time
 	if (tally.phase === 'monsters') {
-		if (round.steps % 15) return false;
-		if (tally.monsters > 0) {
-			tally.monsters--;
-			tally.score += MONSTER_POINTS;
-		} else tally.phase = 'wrong';
+		if (!tally.monsters) return next('wrong');
+		if (round.steps % (TALLY_BEAT * 10)) return false;
+
+		tally.monsters--;
+		tally.score += MONSTER_POINTS;
+		tally.last = { x: WIDTH / 2, y: HEIGHT / 2, change: MONSTER_POINTS };
 
 		return true;
 	}
 
 	if (tally.phase === 'wrong') {
-		const picked = take(([, , color], cup) => !treasure(color) && color !== cup.color);
+		const picked = take(wrong);
+
+		if (!picked.length) return next('lines');
 
 		tally.score -= picked.length;
-		if (!picked.length) tally.phase = 'lines';
+		tally.last = { x: picked[0][0], y: picked[0][1], change: -picked.length };
 
 		return true;
 	}
 
 	if (tally.phase === 'lines') {
-		for (let rub = 0; rub < 2; rub++) {
+		// Rubbed out from the end a little at a time, a point off for every cell of line
+		let left = tally.rate;
+		let at;
+
+		while (left > 0 && round.lines.length) {
 			const line = round.lines.at(-1);
+			const end = line.points.at(-1);
+			const before = line.points.at(-2);
 
-			if (!line) {
-				tally.phase = 'done';
-				break;
-			}
-
-			if (line.points.length <= 1) {
+			at = end;
+			if (!before) {
 				round.lines = round.lines.slice(0, -1);
-				tally.carry += 1;
-			} else {
-				const points = line.points.slice(0, -1);
-
-				tally.carry += Math.hypot(line.points.at(-1)[0] - points.at(-1)[0], line.points.at(-1)[1] - points.at(-1)[1]);
-				round.lines = [...round.lines.slice(0, -1), { ...line, points }];
+				left--;
+				continue;
 			}
 
-			while (tally.carry >= 1) {
-				tally.score--;
-				tally.carry--;
-			}
+			const length = Math.hypot(end[0] - before[0], end[1] - before[1]);
+			const cut = Math.min(left, length);
+			const points =
+				cut >= length
+					? line.points.slice(0, -1)
+					: [...line.points.slice(0, -1), [end[0] + ((before[0] - end[0]) * cut) / length, end[1] + ((before[1] - end[1]) * cut) / length]];
+
+			round.lines = [...round.lines.slice(0, -1), { ...line, points }];
+			left -= cut;
 		}
 
+		const lost = tally.rate - Math.max(0, left);
+
+		if (!lost) return next('done');
+
+		tally.carry += lost;
+		const whole = Math.floor(tally.carry);
+
+		tally.carry -= whole;
+		tally.score -= whole;
 		walls.set(buildWalls(round));
+		if (whole) tally.last = { x: at[0], y: at[1], change: -whole };
 
 		return true;
 	}
