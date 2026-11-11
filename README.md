@@ -15,6 +15,7 @@ Ben dreamed this game up and keeps deciding what it does next; Claude, by way of
   - **+3** for gold, which a wish drops: tap a shooting star as it flies by.
   - **+10** for a gem, which turns up now and then in the pour.
   - Gold and gems count in any jar.
+  - **+25** for each sneaky monster that walked into lava and went poof.
   - **-1** for each grain in a jar of the wrong color.
   - **-1** for each bit of line, as the lines are rubbed out at the end. Short lines score more.
 
