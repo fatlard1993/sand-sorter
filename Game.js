@@ -40,6 +40,8 @@ export default class Game extends BaseGame {
 		this.state = options.saveState?.state?.lines?.every(line => line.points) ? options.saveState.state : newRound(0);
 		// The most grains caught on each level won, the score (saved apart from the stars that used to be the score)
 		this.best = options.saveState?.mostCaught ?? {};
+		// The most stars won on each level
+		this.stars = options.saveState?.stars ?? {};
 		this.reached = options.saveState?.reached ?? this.state.level;
 
 		// Levels get added and moved around; a save remembers which level sat at each spot, so its level, scores and
@@ -58,11 +60,15 @@ export default class Game extends BaseGame {
 			const level = Math.max(0, moved(this.state.level));
 
 			if (level !== this.state.level) this.state = newRound(level);
-			this.best = Object.fromEntries(
-				Object.entries(this.best)
-					.map(([old, caught]) => [moved(Number(old)), caught])
-					.filter(([at]) => at >= 0),
-			);
+			const follow = byLevel =>
+				Object.fromEntries(
+					Object.entries(byLevel)
+						.map(([old, value]) => [moved(Number(old)), value])
+						.filter(([at]) => at >= 0),
+				);
+
+			this.best = follow(this.best);
+			this.stars = follow(this.stars);
 			this.reached = Math.max(level, ...savedKeys.map((_, old) => (old <= this.reached ? moved(old) : 0)));
 		}
 		this.walls = buildWalls(this.state);
@@ -97,8 +103,9 @@ export default class Game extends BaseGame {
 		const { tally, lines } = this.state;
 
 		if (tally?.phase === 'done' && !(this.best[level] >= tally.score)) this.best[level] = Math.max(0, tally.score);
+		if (tally?.phase === 'done' && !(this.stars[level] >= tally.stars)) this.stars[level] = tally.stars;
 
-		this.broadcast('sand', { sand: pack(grains), cups, spouts, sliders, lavas, rocks, waters, won, spoiled, wait, caught, painted, dissolved, burned, still, best: this.best, ...(tally ? { tally, lines } : {}) });
+		this.broadcast('sand', { sand: pack(grains), cups, spouts, sliders, lavas, rocks, waters, won, spoiled, wait, caught, painted, dissolved, burned, still, best: this.best, stars: this.stars, ...(tally ? { tally, lines } : {}) });
 		this.save();
 	}
 
@@ -107,6 +114,7 @@ export default class Game extends BaseGame {
 			...super.toClient(),
 			state: this.state,
 			best: this.best,
+			stars: this.stars,
 			reached: this.reached,
 			levelCount: levels.length,
 			worlds,
@@ -115,14 +123,14 @@ export default class Game extends BaseGame {
 	}
 
 	toSaveState() {
-		return { ...super.toSaveState(), state: this.state, mostCaught: this.best, reached: this.reached, levelKeys: levels.map(levelKey) };
+		return { ...super.toSaveState(), state: this.state, mostCaught: this.best, stars: this.stars, reached: this.reached, levelKeys: levels.map(levelKey) };
 	}
 
 	// The whole picture as a page draws it: the round without its grains, which go packed as `sand`
 	picture() {
 		const { grains, ...state } = this.state;
 
-		return { state, best: this.best, reached: this.reached, sand: pack(grains), players: [...this.players.values()] };
+		return { state, best: this.best, stars: this.stars, reached: this.reached, sand: pack(grains), players: [...this.players.values()] };
 	}
 
 	announce() {

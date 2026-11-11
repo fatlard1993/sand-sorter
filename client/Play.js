@@ -225,6 +225,7 @@ export default class Play extends View {
 			onPointerPress: () => socket.send({ gameId, playerId, type: 'restart' }),
 		});
 		let best = game.best ?? {};
+		let stars = game.stars ?? {};
 		let reached = game.reached ?? 0;
 
 		new Button({
@@ -235,6 +236,7 @@ export default class Play extends View {
 					count: game.levelCount,
 					worlds: game.worlds,
 					best,
+					stars,
 					reached,
 					onPick: level => socket.send({ gameId, playerId, type: 'level', level }),
 				}),
@@ -531,6 +533,7 @@ export default class Play extends View {
 			state = { ...state, grains: unpack(sand), cups, spouts: spouts ?? state.spouts, sliders: sliders ?? state.sliders, lavas: lavas ?? state.lavas, rocks: rocks ?? state.rocks, waters: waters ?? state.waters, tally, lines: lines ?? state.lines, won, spoiled, wait, caught, painted, dissolved, burned, still };
 			if (gemsInCups(state) > gemsBefore) sounds.gem();
 			best = message.best ?? best;
+			stars = message.stars ?? stars;
 		};
 		const play = now => {
 			pump = requestAnimationFrame(play);
@@ -573,6 +576,7 @@ export default class Play extends View {
 					showTools();
 					playSong();
 					best = message.best ?? best;
+					stars = message.stars ?? stars;
 					// The score to beat is the best from before the round
 					if (newRound) {
 						roundBest = best[state.level] ?? 0;

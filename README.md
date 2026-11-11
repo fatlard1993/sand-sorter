@@ -18,7 +18,7 @@ Ben dreamed this game up and keeps deciding what it does next; Claude, by way of
   - **-1** for each grain in a jar of the wrong color.
   - **-1** for each bit of line, as the lines are rubbed out at the end. Short lines score more.
 
-  Each level keeps its best score, and beating it is a party. ⏳ at the top is the best of every level added up.
+  The final score wins stars: ⭐ for filling the jars, ⭐⭐ for beating what they asked for by a good bit, ⭐⭐⭐ for half again as much. Each level keeps its most stars and its best score, and beating it is a party. ⏳ at the top is the best of every level added up.
 - **45 levels** across eight worlds, each opened by winning the one before; 🗺️ picks any level already reached. Along the way:
   - paint boxes that change sand's color, and wind
   - jars, spouts and walls that slide

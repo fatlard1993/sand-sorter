@@ -655,6 +655,9 @@ export const boardPainter = pen => {
 					bigText(pen, label, width / 2, height / 3 + width / 5, (width / 6) * (1 + Math.abs(Math.sin(now / 150)) * 0.15), hex(colors.white));
 				else bigText(pen, label, width / 2, height / 3 + width / 7, width / 10, hex(colors.white));
 			}
+			// Counted: the stars won, under the score
+			if (tally?.phase === 'done' && tally.stars)
+				bigText(pen, '⭐'.repeat(tally.stars) + '☆'.repeat(3 - tally.stars), width / 2, height / 3 + width / 7, width / 9, hex(colors.yellow));
 			// Counted: a bouncing pointer says a tap goes on to the next level
 			if (tally?.phase === 'done')
 				bigText(pen, '👉 ➡️', width / 2, height * 0.6 + Math.sin(performance.now() / 200) * SCALE, width / 6, hex(colors.white));

@@ -43,7 +43,7 @@ const Stars = styled(
 
 // Every level as a big number with the most grains caught on it, grouped by world; a tap goes there. Levels not
 // reached yet are locked.
-export const pickLevel = ({ count, worlds = [], best, reached, onPick }) => {
+export const pickLevel = ({ count, worlds = [], best, stars = {}, reached, onPick }) => {
 	const grid = new Grid();
 	const dialog = new Dialog({
 		header: '🗺️',
@@ -72,6 +72,7 @@ export const pickLevel = ({ count, worlds = [], best, reached, onPick }) => {
 			style: locked ? { opacity: 0.4 } : {},
 			append: [
 				new Component({ textContent: locked ? '🔒' : String(level + 1) }),
+				new Stars({ textContent: stars[level] ? '⭐'.repeat(stars[level]) : '' }),
 				new Stars({ textContent: best[level] ? `⏳ ${best[level]}` : '' }),
 			],
 			onPointerPress: () => {

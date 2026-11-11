@@ -978,6 +978,12 @@ const tallyStep = (round, walls) => {
 
 		tally.phase = phase;
 		tally.pause = phase === 'done' ? 0 : TALLY_PAUSE;
+		// Stars for how far the score beats what the jars asked for: a bit over is one, well over two, way over three
+		if (phase === 'done') {
+			const asked = round.cups.reduce((total, { need }) => total + need, 0);
+
+			tally.stars = tally.score >= asked * 1.5 ? 3 : tally.score >= asked * 1.15 ? 2 : 1;
+		}
 		tally.rate = Math.max(1, Math.ceil(amount[phase]() / TALLY_BEATS));
 
 		return true;
