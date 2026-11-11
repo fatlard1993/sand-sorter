@@ -1416,14 +1416,17 @@ export const step = (round, walls) => {
 			round.mixes.find(([first, second]) => (one === first && two === second) || (one === second && two === first))?.[2];
 
 		for (const grain of round.grains)
+			// Side by side, one on the other, or corner to corner, and most of the time: colors blend easily
 			for (const [dx, dy] of [
 				[1, 0],
 				[0, 1],
+				[1, 1],
+				[-1, 1],
 			]) {
 				const next = at.get(index(grain[0] + dx, grain[1] + dy));
-				const made = next && grain[0] + dx < WIDTH && blend(grain[2], next[2]);
+				const made = next && grain[0] + dx >= 0 && grain[0] + dx < WIDTH && blend(grain[2], next[2]);
 
-				if (made && Math.random() < 0.3) {
+				if (made && Math.random() < 0.8) {
 					grain[2] = made;
 					next[2] = made;
 					round.painted = (round.painted ?? 0) + 2;
