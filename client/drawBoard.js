@@ -614,7 +614,10 @@ export const boardPainter = pen => {
 		drawSparkles(pen, state);
 		drawSpouts(pen, state.spouts);
 
-		if (state.spoiled) bigText(pen, '😢', width / 2, height / 3, width / 4, hex(colors.white));
+		if (state.spoiled) {
+			bigText(pen, '😢', width / 2, height / 3, width / 4, hex(colors.white));
+			bigText(pen, '👉 🔄', width / 2, height * 0.6 + Math.sin(performance.now() / 200) * SCALE, width / 6, hex(colors.white));
+		}
 		// Won: the score as it's counted, with what's being counted under it (right sand, wrong sand, lines)
 		if (state.won) {
 			const { tally } = state;
@@ -622,6 +625,9 @@ export const boardPainter = pen => {
 			bigText(pen, `⏳ ${tally ? tally.score : state.caught ?? 0}`, width / 2, height / 3, width / 6, hex(colors.yellow));
 			if (tally && tally.phase !== 'done')
 				bigText(pen, { right: '✅ ➕', wrong: '❌ ➖', lines: '✏️ ➖' }[tally.phase], width / 2, height / 3 + width / 7, width / 10, hex(colors.white));
+			// Counted: a bouncing pointer says a tap goes on to the next level
+			if (tally?.phase === 'done')
+				bigText(pen, '👉 ➡️', width / 2, height * 0.6 + Math.sin(performance.now() / 200) * SCALE, width / 6, hex(colors.white));
 		}
 		// The sand has stopped and the spouts are empty: count down the seconds left before the round ends
 		if (!state.won && !state.spoiled && state.still > STEPS_PER_SECOND / 2)

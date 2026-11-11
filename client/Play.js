@@ -174,13 +174,18 @@ export default class Play extends View {
 		canvas.width = width * SCALE;
 		canvas.height = height * SCALE;
 
-		const sizer = new ResizeObserver(() => {
-			const border = 4;
-			const room = Math.min((fit.elem.clientWidth - border) / width, (fit.elem.clientHeight - border) / height);
+		// Sized on the next frame, and only when it changes, so resizing the box never sets off another resize
+		const sizer = new ResizeObserver(() =>
+			requestAnimationFrame(() => {
+				const border = 4;
+				const room = Math.min((fit.elem.clientWidth - border) / width, (fit.elem.clientHeight - border) / height);
+				const sizeWidth = `${Math.max(0, Math.floor(room * width))}px`;
+				const sizeHeight = `${Math.max(0, Math.floor(room * height))}px`;
 
-			canvas.style.width = `${Math.max(0, Math.floor(room * width))}px`;
-			canvas.style.height = `${Math.max(0, Math.floor(room * height))}px`;
-		});
+				if (canvas.style.width !== sizeWidth) canvas.style.width = sizeWidth;
+				if (canvas.style.height !== sizeHeight) canvas.style.height = sizeHeight;
+			}),
+		);
 
 		sizer.observe(fit.elem);
 		this.addCleanup('sizer', () => sizer.disconnect());
@@ -301,6 +306,19 @@ export default class Play extends View {
 
 		fit.elem.addEventListener('pointerdown', event => {
 			fit.elem.setPointerCapture(event.pointerId);
+
+			// A round that's over: a tap on the board goes on to the next level once the score is counted, or tries
+			// again after a spill
+			if (state.tally) {
+				if (state.tally.phase === 'done') socket.send({ gameId, playerId, type: 'next' });
+
+				return;
+			}
+			if (state.spoiled) {
+				socket.send({ gameId, playerId, type: 'restart' });
+
+				return;
+			}
 
 			// A tap on a monster bonks it, whatever tool is in hand
 			const [gridX, gridY] = toGrid(event);

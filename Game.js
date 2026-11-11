@@ -129,6 +129,9 @@ export default class Game extends BaseGame {
 	receive({ type, playerId, line, stroke, at, level, sieve }) {
 		if (!this.players.has(playerId)) return;
 
+		// Once the score is being counted the round is over: nothing more is drawn, wiped, dropped or bonked
+		if (this.state.tally && ['line', 'erase', 'water', 'whirl', 'wish', 'bonk'].includes(type)) return;
+
 		// Only the tools this level gives
 		const tools = this.state.tools ?? [];
 
