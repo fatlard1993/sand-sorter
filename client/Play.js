@@ -454,6 +454,13 @@ export default class Play extends View {
 				}
 				redraw();
 			}
+			// The count is done: fireworks, more of them the bigger the score
+			if (after.tally?.phase === 'done' && before.tally?.phase !== 'done') {
+				const rockets = Math.max(2, Math.min(16, Math.round(after.tally.score / 25)));
+
+				party = together(party, fireworks(canvas.width, canvas.height, rockets, bangs));
+				redraw();
+			}
 			// Beating this level's best score is a party too, once a round
 			if (after.tally?.phase === 'done' && after.tally.score > roundBest && !cheered) {
 				cheered = true;
