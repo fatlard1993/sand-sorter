@@ -305,7 +305,7 @@ export default class Play extends View {
 
 			const score = Object.values(best).reduce((total, caught) => total + caught, 0);
 
-			status.elem.textContent = `⏳ ${score}   🏁 ${state.level + 1}   ${state.won ? (cheered ? '🏆✨' : '🎉') : state.spoiled ? '❌ 🔄' : counts}`;
+			status.elem.textContent = `⭐ ${starsWon(stars)}   ⏳ ${score}   🏁 ${state.level + 1}   ${state.won ? (cheered ? '🏆✨' : '🎉') : state.spoiled ? '❌ 🔄' : counts}`;
 			next.elem.style.display = state.won ? '' : 'none';
 		};
 
