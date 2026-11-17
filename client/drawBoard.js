@@ -530,10 +530,10 @@ const drawStill = (width, height, state, players) => {
 	for (const wall of state.walls ?? [])
 		strokeLine(pen, wall.map(([x, y]) => [x + 0.5, y + 0.5]), hex(colors.light(colors.gray)));
 	// Ice: a pale blue glowing line with a thin white shine along it
-	for (const ice of state.ices ?? []) {
+	const drawIce = (ice, glow = rgba(colors.lightest(colors.blue), 0.9)) => {
 		const points = ice.map(([x, y]) => [x + 0.5, y + 0.5]);
 
-		strokeLine(pen, points, hex(colors.lighter(colors.blue)), rgba(colors.lightest(colors.blue), 0.9));
+		strokeLine(pen, points, hex(colors.lighter(colors.blue)), glow);
 		pen.save();
 		pen.strokeStyle = rgba(colors.white, 0.9);
 		pen.lineWidth = 1.5;
@@ -541,10 +541,13 @@ const drawStill = (width, height, state, players) => {
 		points.forEach(([x, y], at) => (at ? pen.lineTo : pen.moveTo).call(pen, (x - 0.5) * SCALE, (y - 0.5) * SCALE - SCALE * 0.4));
 		pen.stroke();
 		pen.restore();
-	}
-	// A sieve a player drew is a mesh in their color; any other line is solid
-	for (const { points, by, sieve } of state.lines)
+	};
+
+	for (const ice of state.ices ?? []) drawIce(ice);
+	// A sieve a player drew is a mesh in their color, ice glows in their color; any other line is solid
+	for (const { points, by, sieve, ice } of state.lines)
 		if (sieve) drawSieve(points, lineColors(players, by)[0]);
+		else if (ice) drawIce(points, lineColors(players, by)[1]);
 		else strokeLine(pen, points.map(([x, y]) => [x + 0.5, y + 0.5]), ...lineColors(players, by));
 
 	return canvas;

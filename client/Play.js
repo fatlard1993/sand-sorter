@@ -255,6 +255,7 @@ export default class Play extends View {
 
 		const penButton = new Button({ textContent: '✏️', appendTo: tools, onPointerPress: () => pick('pen') });
 		const sieveButton = new Button({ textContent: '🧺', appendTo: tools, onPointerPress: () => pick('sieve') });
+		const iceButton = new Button({ textContent: '🧊', appendTo: tools, onPointerPress: () => pick('ice') });
 		const whirlButton = new Button({ textContent: '🌪️', appendTo: tools, onPointerPress: () => pick('whirl') });
 		const waterButton = new Button({ textContent: '💧', appendTo: tools, onPointerPress: () => pick('water') });
 		const spongeButton = new Button({ textContent: '🧽', appendTo: tools, onPointerPress: () => pick('sponge') });
@@ -264,6 +265,7 @@ export default class Play extends View {
 			spongeButton.elem.style.opacity = tool === 'sponge' ? '' : '0.4';
 			waterButton.elem.style.opacity = tool === 'water' ? '' : '0.4';
 			sieveButton.elem.style.opacity = tool === 'sieve' ? '' : '0.4';
+			iceButton.elem.style.opacity = tool === 'ice' ? '' : '0.4';
 			whirlButton.elem.style.opacity = tool === 'whirl' ? '' : '0.4';
 		};
 
@@ -275,6 +277,7 @@ export default class Play extends View {
 
 			for (const [name, button] of [
 				['sieve', sieveButton],
+				['ice', iceButton],
 				['whirl', whirlButton],
 				['water', waterButton],
 			])
@@ -330,7 +333,7 @@ export default class Play extends View {
 		const sendPiece = () => {
 			if (!drawing || drawing.length - 1 <= sentUpTo) return;
 
-			socket.send({ gameId, playerId, type: 'line', line: drawing.slice(sentUpTo), stroke, sieve: tool === 'sieve' });
+			socket.send({ gameId, playerId, type: 'line', line: drawing.slice(sentUpTo), stroke, sieve: tool === 'sieve', ice: tool === 'ice' });
 			sentUpTo = drawing.length - 1;
 			sentAt = Date.now();
 		};
@@ -407,7 +410,7 @@ export default class Play extends View {
 				sentAt = Date.now();
 			}
 
-			if (!drawing || (tool !== 'pen' && tool !== 'sieve')) return;
+			if (!drawing || !['pen', 'sieve', 'ice'].includes(tool)) return;
 
 			const point = toGrid(event);
 			const last = drawing.at(-1);
@@ -423,7 +426,7 @@ export default class Play extends View {
 
 			if (!drawing) return;
 
-			if (drawing.length === 1) socket.send({ gameId, playerId, type: 'line', line: drawing, stroke, sieve: tool === 'sieve' });
+			if (drawing.length === 1) socket.send({ gameId, playerId, type: 'line', line: drawing, stroke, sieve: tool === 'sieve', ice: tool === 'ice' });
 			else sendPiece();
 			sounds.draw();
 			settling = drawing;

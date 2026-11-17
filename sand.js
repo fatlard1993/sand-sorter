@@ -842,6 +842,7 @@ const toolsFor = level => {
 		...(textures.has('chunky') || textures.has('fine') ? ['sieve'] : []),
 		...(kinds.some(({ color }) => color === 'gray') || level.lavas ? ['water'] : []),
 		...(level.mixes ? ['whirl'] : []),
+		...(level.ices ? ['ice'] : []),
 	];
 };
 
@@ -864,7 +865,7 @@ const things = [
 ];
 
 // And the tools a level is the first to give
-const toolHints = { sieve: '🧺 Draw a sieve', water: '💧 Tap to add water', whirl: '🌪️ Tap to add a whirlwind' };
+const toolHints = { sieve: '🧺 Draw a sieve', water: '💧 Tap to add water', whirl: '🌪️ Tap to add a whirlwind', ice: '🧊 Draw ice' };
 
 // The things and tools a level is the first to have, so it can show a hint for each as it starts
 const hintsFor = at => [
@@ -1268,7 +1269,9 @@ export const step = (round, walls) => {
 	const sieve = new Uint8Array(WIDTH * HEIGHT);
 	const ice = new Uint8Array(WIDTH * HEIGHT);
 
-	for (const line of round.ices ?? []) for (let at = 1; at < line.length; at++) drawSegment(ice, line[at - 1], line[at]);
+	// The level's ice and any a player drew
+	for (const line of [...(round.ices ?? []), ...round.lines.filter(({ ice }) => ice).map(({ points }) => points)])
+		for (let at = 1; at < line.length; at++) drawSegment(ice, line[at - 1], line[at]);
 
 	// The level's sieves and any a player drew
 	for (const line of [...(round.sieves ?? []), ...round.lines.filter(({ sieve }) => sieve).map(({ points }) => points)])

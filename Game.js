@@ -145,7 +145,7 @@ export default class Game extends BaseGame {
 	}
 
 	// Something a player did, from their page: { gameId, playerId, type, ...whatever the type carries }
-	receive({ type, playerId, line, stroke, at, level, sieve }) {
+	receive({ type, playerId, line, stroke, at, level, sieve, ice }) {
 		if (!this.players.has(playerId)) return;
 
 		// Once the score is being counted the round is over: nothing more is drawn, wiped or dropped
@@ -156,6 +156,7 @@ export default class Game extends BaseGame {
 
 		if ((type === 'water' || type === 'whirl') && !tools.includes(type)) return;
 		if (sieve && !tools.includes('sieve')) return;
+		if (ice && !tools.includes('ice')) return;
 
 		const clamp = (value, max) => Math.max(0, Math.min(max - 1, Math.round((Number(value) || 0) * 10) / 10));
 
@@ -163,7 +164,7 @@ export default class Game extends BaseGame {
 		if (type === 'line' && Array.isArray(line) && line.length > 0 && line.length < 500) {
 			const points = line.map(([x, y]) => [clamp(x, WIDTH), clamp(y, HEIGHT)]);
 
-			this.state.lines.push({ stroke: String(stroke ?? Math.random()), by: playerId, points, ...(sieve ? { sieve: true } : {}) });
+			this.state.lines.push({ stroke: String(stroke ?? Math.random()), by: playerId, points, ...(sieve ? { sieve: true } : {}), ...(ice && !sieve ? { ice: true } : {}) });
 			this.state.ink += inkOf(points);
 		}
 

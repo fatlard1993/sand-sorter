@@ -25,7 +25,7 @@ Ben dreamed this game up and keeps deciding what it does next; Claude, by way of
   - big and tiny sand, with a sieve pen to split them
   - gray dirt that belongs in no jar, and water to wash it away
   - whirlwinds that mix colors
-  - ice that sand skates along
+  - ice that sand skates along, with an ice pen to draw more of it
   - lava that burns sand up, and turns to rock where water meets it
   - a volcano that shoots sand up
 
