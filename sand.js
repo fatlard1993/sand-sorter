@@ -560,6 +560,51 @@ export const levels = [
 			{ x: 64, y: 90, width: 14, height: 16, color: 'purple', need: 100 },
 		],
 	},
+	// Ice zigzag: two icy shelves, one under the other, each sending sand skating off its far end
+	{
+		par: 80,
+		spouts: [{ x: 10, color: 'green', amount: 300 }],
+		ices: [
+			[
+				[2, 30],
+				[44, 36],
+			],
+			[
+				[70, 56],
+				[30, 62],
+			],
+		],
+		cups: [{ x: 60, y: 90, width: 14, height: 16, color: 'green', need: 110 }],
+	},
+	// Skate through the paint: sand skating one way slides through a color area and turns red, the other way stays yellow
+	{
+		par: 90,
+		spouts: [{ x: 50, color: 'yellow', amount: 550 }],
+		ices: [
+			[
+				[30, 40],
+				[60, 40],
+			],
+		],
+		paints: [{ x: 33, y: 34, width: 10, height: 6, color: 'red' }],
+		cups: [
+			{ x: 6, y: 90, width: 14, height: 16, color: 'red', need: 90 },
+			{ x: 64, y: 90, width: 14, height: 16, color: 'yellow', need: 90 },
+		],
+	},
+	// Ice in the wind: the wind pushes skating sand faster, right off the end and far away
+	{
+		par: 90,
+		spouts: [{ x: 14, color: 'orange', amount: 350 }],
+		ices: [
+			[
+				[4, 48],
+				[40, 48],
+			],
+		],
+		winds: [{ x: 0, y: 36, width: 80, height: 11, blow: 1 }],
+		cups: [{ x: 62, y: 90, width: 14, height: 16, color: 'orange', need: 110 }],
+	},
 	// ─── World 7: Lava ───
 	// Lava right under the spout: steer the sand around it to the jar
 	{
@@ -759,7 +804,7 @@ export const worlds = [
 	{ icon: '💨', count: 4 },
 	{ icon: '🚚', count: 7 },
 	{ icon: '🪨', count: 6 },
-	{ icon: '❄️', count: 3 },
+	{ icon: '❄️', count: 6 },
 	{ icon: '🌋', count: 9 },
 	{ icon: '🏆', count: 3 },
 ];

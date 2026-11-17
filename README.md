@@ -19,7 +19,7 @@ Ben dreamed this game up and keeps deciding what it does next; Claude, by way of
   - **-1** for each bit of line, as the lines are rubbed out at the end. Short lines score more.
 
   The final score wins stars: ⭐ for filling the jars, ⭐⭐ for beating what they asked for by a good bit, ⭐⭐⭐ for half again as much. Each level keeps its most stars and its best score, and beating it is a party. ⏳ at the top is the best of every level added up.
-- **49 levels** across eight worlds, each opened by winning the one before, and each new world by enough stars (🔒 shows how many); 🗺️ picks any level already reached. Along the way:
+- **52 levels** across eight worlds, each opened by winning the one before, and each new world by enough stars (🔒 shows how many); 🗺️ picks any level already reached. Along the way:
   - paint boxes that change sand's color, and wind
   - jars, spouts and walls that slide
   - big and tiny sand, with a sieve pen to split them
