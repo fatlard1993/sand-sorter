@@ -2,7 +2,7 @@ import { Button, Component, Link, styled, theme } from '@vanilla-bean/components
 import { createSound, gameContext, getGame, onMessage, socket } from '@fatlard1993/web-game-framework/client';
 import { SoundToggle, View } from '@fatlard1993/web-game-framework/ui';
 
-import { STEPS_PER_SECOND, STILL_STEPS, unpack } from '../sand.js';
+import { STEPS_PER_SECOND, STILL_STEPS, starsToOpen, starsWon, unpack } from '../sand.js';
 import { SCALE, boardPainter, penHue, shootingStar } from './drawBoard.js';
 import { invite } from './Invite.js';
 import { pickLevel } from './LevelPicker.js';
@@ -292,7 +292,11 @@ export default class Play extends View {
 		let cheered = false;
 		const drawBoard = boardPainter(pen);
 		const draw = () => {
-			drawBoard(state, drawing ?? settling, players, playerId);
+			// The next level is a new world still locked for want of stars: the board says how many are needed
+			const following = state.level + 1;
+			const lock = following > reached && starsWon(stars) < starsToOpen(following) ? { have: starsWon(stars), need: starsToOpen(following) } : null;
+
+			drawBoard({ ...state, lock }, drawing ?? settling, players, playerId);
 
 			if (party?.(pen)) redraw();
 			else party = undefined;

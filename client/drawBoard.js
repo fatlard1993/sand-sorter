@@ -659,7 +659,10 @@ export const boardPainter = pen => {
 			if (tally?.phase === 'done' && tally.stars)
 				bigText(pen, '⭐'.repeat(tally.stars) + '☆'.repeat(3 - tally.stars), width / 2, height / 3 + width / 7, width / 9, hex(colors.yellow));
 			// Counted: a bouncing pointer says a tap goes on to the next level
-			if (tally?.phase === 'done')
+			if (tally?.phase === 'done' && state.lock) {
+				bigText(pen, `🔒 ⭐ ${state.lock.have} / ${state.lock.need}`, width / 2, height * 0.55, width / 9, hex(colors.white));
+				bigText(pen, '👉 🔄', width / 2, height * 0.68 + Math.sin(performance.now() / 200) * SCALE, width / 7, hex(colors.white));
+			} else if (tally?.phase === 'done')
 				bigText(pen, '👉 ➡️', width / 2, height * 0.6 + Math.sin(performance.now() / 200) * SCALE, width / 6, hex(colors.white));
 		}
 		// The sand has stopped and the spouts are empty: count down the seconds left before the round ends

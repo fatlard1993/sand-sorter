@@ -1,5 +1,7 @@
 import { Button, Component, Dialog, styled } from '@vanilla-bean/components';
 
+import { starsToOpen, starsWon } from '../sand.js';
+
 const Grid = styled(
 	Component,
 	({ space }) => `
@@ -61,10 +63,15 @@ export const pickLevel = ({ count, worlds = [], best, stars = {}, reached, onPic
 		return first + world.count;
 	}, 0);
 
+	const have = starsWon(stars);
+
 	for (let level = 0; level < count; level++) {
 		const locked = level > reached;
+		const need = starsToOpen(level);
 
-		if (starts.has(level)) new World({ appendTo: grid, textContent: starts.get(level).icon });
+		// A world's picture, with the stars it takes to open while there aren't enough yet
+		if (starts.has(level))
+			new World({ appendTo: grid, textContent: `${starts.get(level).icon}${need && level > reached && have < need ? `  🔒 ⭐ ${have} / ${need}` : ''}` });
 
 		new Level({
 			appendTo: grid,

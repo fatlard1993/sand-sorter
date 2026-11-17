@@ -764,6 +764,21 @@ export const worlds = [
 	{ icon: '🏆', count: 3 },
 ];
 
+// Stars open worlds: the first level of each world past the first waits for enough stars from every level, about
+// one and a half for each level before it. 0 for any level that isn't a world's first.
+export const starsToOpen = level => {
+	let first = 0;
+
+	for (const [at, { count }] of worlds.entries()) {
+		if (level === first) return at ? Math.round(first * 1.5) : 0;
+		first += count;
+	}
+
+	return 0;
+};
+
+export const starsWon = stars => Object.values(stars ?? {}).reduce((total, won) => total + won, 0);
+
 // Where each level sat before they were put in order, easy to hard, so saved games can follow them to their new spots
 export const OLD_ORDER = [0, 1, 2, 3, 5, 7, 14, 16, 4, 6, 15, 17, 13, 8, 9, 10, 27, 28, 11, 18, 20, 12, 19, 21, 22, 23, 24, 25, 26, -1, -1, 29, 30];
 

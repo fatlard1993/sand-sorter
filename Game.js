@@ -13,6 +13,8 @@ import {
 	newRound,
 	pack,
 	step,
+	starsToOpen,
+	starsWon,
 	worlds,
 } from './sand.js';
 
@@ -232,7 +234,10 @@ export default class Game extends BaseGame {
 		if (type === 'level' && Number.isInteger(level) && level >= 0 && level <= this.reached) this.state = newRound(level);
 
 		if (type === 'next' && this.state.won) {
-			this.state = newRound((this.state.level + 1) % levels.length);
+			const next = (this.state.level + 1) % levels.length;
+
+			// A new world not opened yet waits for enough stars: until then, the level just played starts over
+			this.state = newRound(next > this.reached && starsWon(this.stars) < starsToOpen(next) ? this.state.level : next);
 			this.reached = Math.max(this.reached, this.state.level);
 		}
 
