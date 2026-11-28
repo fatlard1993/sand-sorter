@@ -35,6 +35,8 @@ const server = new Server({
 	Game,
 	database: './data/games.json',
 	router,
+	// It has no screen to watch a game from, so its rooms say so
+	watch: false,
 	websocket: {
 		// A message from a player's page goes to the game it names (see client/Play.js and Game.receive)
 		message: (socket, message) => {
