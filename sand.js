@@ -4,6 +4,8 @@ export const HEIGHT = 110;
 export const SPOUT_WIDTH = 4;
 export const SHADES = 4;
 export const STEPS_PER_SECOND = 60;
+// The count of three before a round's sand comes
+export const COUNTDOWN_STEPS = 3 * STEPS_PER_SECOND;
 // How long all the sand must sit still, every spout empty, before a round that isn't won is over
 export const STILL_STEPS = 5 * STEPS_PER_SECOND;
 
@@ -878,7 +880,7 @@ const hintsFor = at => [
 export const newRound = level => ({
 	level,
 	spouts: levels[level].spouts.map(spout => ({ texture: levels[level].texture ?? 'normal', ...spout, heading: 1 })),
-	wait: 3 * STEPS_PER_SECOND,
+	wait: COUNTDOWN_STEPS,
 	par: levels[level].par,
 	ink: 0,
 	caught: 0,
@@ -1518,6 +1520,8 @@ export const step = (round, walls) => {
 
 	if (!round.won && !round.spoiled && round.cups.every(cup => cup.count >= cup.need)) {
 		round.won = true;
+		// The step it was won at, which a race is timed by
+		round.wonAt = round.steps;
 	}
 
 	// Every spout empty and the sand still for a few seconds, without the cups full: the round is over. Sand pauses now

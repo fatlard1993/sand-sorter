@@ -3,7 +3,7 @@ import { createSound, gameContext, getGame, onMessage, socket } from '@fatlard19
 import { SoundToggle, View } from '@fatlard1993/web-game-framework/ui';
 
 import { STEPS_PER_SECOND, STILL_STEPS, starsToOpen, starsWon, unpack } from '../sand.js';
-import { SCALE, boardPainter, penHue, shootingStar } from './drawBoard.js';
+import { SCALE, boardPainter, cupCounts, penHue, shootingStar } from './drawBoard.js';
 import { invite } from './Invite.js';
 import { pickLevel } from './LevelPicker.js';
 import { confetti, fireworks, together } from './confetti.js';
@@ -111,8 +111,6 @@ const Status = styled(
 		white-space: nowrap;
 	`,
 );
-
-const dots = { yellow: '🟡', blue: '🔵', red: '🔴', green: '🟢', purple: '🟣', orange: '🟠', pink: '🩷', teal: '🩵' };
 
 // One player's screen: the sand box. The sand falls on the server; a line drawn here is sent there, and shows up on
 // every screen once it comes back.
@@ -304,7 +302,7 @@ export default class Play extends View {
 			if (party?.(pen)) redraw();
 			else party = undefined;
 
-			const counts = state.cups.map(cup => `${dots[cup.color] ?? '🪣'} ${Math.min(cup.count, cup.need)}/${cup.need}`).join('  ');
+			const counts = cupCounts(state.cups);
 
 			const score = Object.values(best).reduce((total, caught) => total + caught, 0);
 

@@ -4,6 +4,11 @@ import { SPOUT_WIDTH, STEPS_PER_SECOND, STILL_STEPS } from '../sand.js';
 
 export const SCALE = 6;
 
+const dots = { yellow: '🟡', blue: '🔵', red: '🔴', green: '🟢', purple: '🟣', orange: '🟠', pink: '🩷', teal: '🩵' };
+
+// How full each jar is, as the top bar says it: 🟡 12/40  🔵 3/40
+export const cupCounts = cups => cups.map(cup => `${dots[cup.color] ?? '🪣'} ${Math.min(cup.count, cup.need)}/${cup.need}`).join('  ');
+
 // Each player draws in their own color, in the order they joined
 const penHues = ['teal', 'pink', 'green', 'purple', 'orange', 'blue'];
 

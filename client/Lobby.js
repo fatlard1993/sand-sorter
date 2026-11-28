@@ -1,4 +1,4 @@
-import { Button, Component, styled } from '@vanilla-bean/components';
+import { Button, Component, Link, styled } from '@vanilla-bean/components';
 import { createGame, deleteGame, getGames, onMessage } from '@fatlard1993/web-game-framework/client';
 import { View } from '@fatlard1993/web-game-framework/ui';
 
@@ -56,6 +56,26 @@ const Trash = styled(
 	`,
 );
 
+// Picking boxes to watch: a picked one is ringed and ticked
+const Picked = styled(
+	Component,
+	({ colors, space }) => `
+		position: absolute;
+		top: ${space.sm};
+		left: ${space.sm};
+		font-size: 1.6rem;
+		pointer-events: none;
+	`,
+);
+
+const WatchThese = styled(
+	Link,
+	({ space }) => `
+		font-size: 1.6rem;
+		padding: ${space.xs} ${space.md};
+	`,
+);
+
 const People = styled(
 	Component,
 	() => `
@@ -65,10 +85,34 @@ const People = styled(
 
 const boxIcons = ['⏳', '🏖️', '🪣', '🌈', '🏜️', '⭐'];
 
-// The lobby: a big plus for a new sand box, and a big tile for each one already going. A tap goes straight in.
+// The lobby: a big plus for a new sand box, and a big tile for each one already going. A tap goes straight in. 📺 picks
+// boxes to watch instead, any number of them side by side on the TV, for a race.
 export default class Lobby extends View {
 	constructor(options, ...children) {
 		super({ ...options, toolbar: { heading: '⏳ Sand' } }, ...children);
+
+		this.picking = null;
+	}
+
+	_bar() {
+		const picked = this.picking ? [...this.picking] : [];
+
+		this._toolbar.options.right = [
+			this.picking &&
+				new WatchThese({
+					textContent: `📺 ${picked.length}`,
+					variant: 'button',
+					href: `#/watch/${picked.join(',')}`,
+					style: picked.length ? {} : { opacity: 0.4, pointerEvents: 'none' },
+				}),
+			new Button({
+				textContent: this.picking ? '✖️' : '📺',
+				onPointerPress: () => {
+					this.picking = this.picking ? null : new Set();
+					this._draw();
+				},
+			}),
+		].filter(Boolean);
 	}
 
 	build() {
@@ -84,10 +128,13 @@ export default class Lobby extends View {
 		const games = await getGames({ invalidateAfter: 0 });
 
 		this._body.empty();
+		// A box thrown away meanwhile is no longer picked
+		if (this.picking) this.picking = new Set((games.body ?? []).map(({ id }) => id).filter(id => this.picking.has(id)));
+		this._bar();
 
 		const boxes = new Boxes({ appendTo: this._body });
 
-		new NewBox({
+		if (!this.picking) new NewBox({
 			appendTo: boxes,
 			textContent: '➕',
 			onPointerPress: async () => {
@@ -101,11 +148,24 @@ export default class Lobby extends View {
 		for (const { id, name, players } of games.body ?? []) {
 			const tile = new Tile({ appendTo: boxes });
 
-			new Box({
+			const box = new Box({
 				appendTo: tile,
 				append: [new Component({ textContent: name }), new People({ textContent: `👤 ${players.length}` })],
-				onPointerPress: () => goIn(id),
+				onPointerPress: () => {
+					if (!this.picking) return goIn(id);
+
+					if (this.picking.has(id)) this.picking.delete(id);
+					else this.picking.add(id);
+					this._draw();
+				},
 			});
+
+			if (this.picking?.has(id)) {
+				box.elem.style.outline = '4px solid currentColor';
+				new Picked({ appendTo: tile, textContent: '✅' });
+			}
+			// Picking boxes to watch throws none away
+			if (this.picking) continue;
 
 			// One tap asks (the bin turns to a check), a second tap within a few seconds throws the game away
 			let sure;

@@ -31,6 +31,7 @@ Ben dreamed this game up and keeps deciding what it does next; Claude, by way of
 
   Some levels hand out extra tools too: water pools or whirlwinds of your own to drop in. The big final level throws a moving spout, wind, a moving wall and paint in all at once.
 - **Play together**: anyone who joins draws in their own color on the same board. The ➕👫 button shows a QR code for a phone to join with.
+- **Watch on the TV**: 📺 in the lobby picks sand boxes to watch, any number of them side by side, and 📺 with the count opens them: each board as it goes, with who's playing, its jars and a clock that runs from the end of the countdown. For a race, start the same level on each; the boards that fill their jars take their places by time, 🥇 first. One box alone opens the same way from web-game-mother-hub's **Watch** and **On the TV**.
 
 ## Running it
 

@@ -99,7 +99,7 @@ export default class Game extends BaseGame {
 
 		if (!changed) return;
 
-		const { grains, cups, spouts, sliders, lavas, rocks, waters, won, spoiled, wait, caught, painted, dissolved, burned, still, level } = this.state;
+		const { grains, cups, spouts, sliders, lavas, rocks, waters, won, spoiled, wait, caught, painted, dissolved, burned, still, level, steps, wonAt } = this.state;
 
 		// The score counted up at the end of a won round is the one kept
 		const { tally, lines } = this.state;
@@ -107,7 +107,7 @@ export default class Game extends BaseGame {
 		if (tally?.phase === 'done' && !(this.best[level] >= tally.score)) this.best[level] = Math.max(0, tally.score);
 		if (tally?.phase === 'done' && !(this.stars[level] >= tally.stars)) this.stars[level] = tally.stars;
 
-		this.broadcast('sand', { sand: pack(grains), cups, spouts, sliders, lavas, rocks, waters, won, spoiled, wait, caught, painted, dissolved, burned, still, best: this.best, stars: this.stars, ...(tally ? { tally, lines } : {}) });
+		this.broadcast('sand', { sand: pack(grains), cups, spouts, sliders, lavas, rocks, waters, won, spoiled, wait, caught, painted, dissolved, burned, still, steps, wonAt, best: this.best, stars: this.stars, ...(tally ? { tally, lines } : {}) });
 		this.save();
 	}
 
