@@ -1,7 +1,6 @@
 import { Component, Link, styled, theme } from '@vanilla-bean/components';
-import { getGame } from '@vanilla-bean/web-game-framework/client';
+import { getGame, watchAll } from '@vanilla-bean/web-game-framework/client';
 import { View } from '@vanilla-bean/web-game-framework/ui';
-import { connectSocket } from '@vanilla-bean/components/utils';
 
 import { STEPS_PER_SECOND, unpack } from '../sand.js';
 import { SCALE, boardPainter, cupCounts, penHue } from './drawBoard.js';
@@ -203,12 +202,9 @@ export default class Watch extends View {
 		for (const entry of boards.values()) words(entry);
 		showTimes();
 
-		// The page's own socket, which never says which game it's on, so the server sends it every game's news; the
-		// framework's would be tied to one game once the page had played one
-		const socket = connectSocket('/ws');
-
-		this.addCleanup('socket', () => socket.close());
-		socket.onMessage(message => {
+		// Every game on the screen watched at once: each sends its views and its sand as it falls, and the games count
+		// this screen as watching them
+		const hear = (gameId, message) => {
 			const entry = boards.get(message.gameId);
 
 			if (message.update === 'removedGame' && entry) {
@@ -235,7 +231,9 @@ export default class Watch extends View {
 
 			entry.heard = performance.now();
 			entry.dirty = true;
-		});
+		};
+
+		this.addCleanup('watching', watchAll([...boards.keys()], { onState: hear, onUpdate: hear }));
 
 		// Every board drawn when its game moves, and the rest now and then, so stars twinkle and wind blows on each
 		let pump;
