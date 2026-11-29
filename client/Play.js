@@ -7,7 +7,7 @@ import { SCALE, boardPainter, cupCounts, penHue, shootingStar } from './drawBoar
 import { invite } from './Invite.js';
 import { pickLevel } from './LevelPicker.js';
 import { confetti, fireworks, together } from './confetti.js';
-import { sounds } from './sounds.js';
+import { sounds, useSound } from './sounds.js';
 import ice from './sounds/ice.mp3';
 import lava from './sounds/lava.mp3';
 import sorting from './sounds/sorting.mp3';
@@ -211,6 +211,9 @@ export default class Play extends View {
 		// A cozy tune loops under the game, starting with the first tap, and the speaker button turns it off
 		// The ice and lava worlds have songs of their own; every other world plays the cozy one
 		const music = createSound({ music: { sorting, ice, lava } });
+
+		// The little sounds made on the spot play through it too, so its 🔊 mutes them with the music
+		useSound(music);
 		const songFor = level => {
 			let first = 0;
 			const world = (game.worlds ?? []).find(({ count }) => level < (first += count));

@@ -1,19 +1,24 @@
-// Small sounds made on the spot, no files: a note is a frequency, a length and a shape
-let audio;
+// Small sounds made on the spot, no files: a note is a frequency, a length and a shape. They play through the game's
+// sound kit (useSound): its AudioContext, which it starts on the first tap, and its effects volume and mute.
+let kit = null;
 
-const ready = () => {
-	audio ??= new AudioContext();
-	if (audio.state === 'suspended') audio.resume();
+/** The game's sound kit (createSound) these play through */
+export const useSound = sound => (kit = sound);
 
-	return audio;
+// Where a sound goes now and how loud, or null while sound can't play (before the first tap) or is turned off
+const live = () => {
+	const audio = kit?.context;
+	const level = kit && !kit.settings.muted ? kit.settings.effects : 0;
+
+	return audio?.state === 'running' && level ? { audio, level } : null;
 };
 
-// Browsers keep sound off until the page is touched
-document.addEventListener('pointerdown', ready, { once: true });
-
 const note = (frequency, { start = 0, length = 0.15, type = 'sine', volume = 0.2, slideTo } = {}) => {
-	if (!audio || audio.state !== 'running') return;
+	const playing = live();
 
+	if (!playing) return;
+
+	const { audio, level } = playing;
 	const at = audio.currentTime + start;
 	const oscillator = audio.createOscillator();
 	const gain = audio.createGain();
@@ -21,7 +26,7 @@ const note = (frequency, { start = 0, length = 0.15, type = 'sine', volume = 0.2
 	oscillator.type = type;
 	oscillator.frequency.setValueAtTime(frequency, at);
 	if (slideTo) oscillator.frequency.exponentialRampToValueAtTime(slideTo, at + length);
-	gain.gain.setValueAtTime(volume, at);
+	gain.gain.setValueAtTime(volume * level, at);
 	gain.gain.exponentialRampToValueAtTime(0.001, at + length);
 	oscillator.connect(gain).connect(audio.destination);
 	oscillator.start(at);
@@ -55,8 +60,11 @@ export const sounds = {
 	// Fireworks: a whistle going up, then a boom of rumbling noise with a crackle on top
 	whistle: () => note(600, { length: 0.5, type: 'sine', volume: 0.04, slideTo: 1800 }),
 	boom: () => {
-		if (!audio || audio.state !== 'running') return;
+		const playing = live();
 
+		if (!playing) return;
+
+		const { audio, level } = playing;
 		const length = 0.8;
 		const buffer = audio.createBuffer(1, audio.sampleRate * length, audio.sampleRate);
 		const data = buffer.getChannelData(0);
@@ -70,7 +78,7 @@ export const sounds = {
 		source.buffer = buffer;
 		filter.type = 'lowpass';
 		filter.frequency.value = 500 + Math.random() * 400;
-		gain.gain.value = 0.35;
+		gain.gain.value = 0.35 * level;
 		source.connect(filter).connect(gain).connect(audio.destination);
 		source.start();
 		for (let pop = 0; pop < 5; pop++) note(2000 + Math.random() * 2000, { start: 0.1 + Math.random() * 0.4, length: 0.03, type: 'square', volume: 0.03 });
@@ -93,8 +101,11 @@ export const sounds = {
 	},
 	// Sand burning in lava: a short hiss of noise
 	sizzle: () => {
-		if (!audio || audio.state !== 'running') return;
+		const playing = live();
 
+		if (!playing) return;
+
+		const { audio, level } = playing;
 		const length = 0.25;
 		const buffer = audio.createBuffer(1, audio.sampleRate * length, audio.sampleRate);
 		const data = buffer.getChannelData(0);
@@ -108,7 +119,7 @@ export const sounds = {
 		source.buffer = buffer;
 		filter.type = 'highpass';
 		filter.frequency.value = 3000;
-		gain.gain.value = 0.08;
+		gain.gain.value = 0.08 * level;
 		source.connect(filter).connect(gain).connect(audio.destination);
 		source.start();
 	},
