@@ -1,5 +1,5 @@
-import { Button, Component, Link, styled } from '@vanilla-bean/components';
-import { createGame, deleteGame, getGames, onMessage } from '@vanilla-bean/web-game-framework/client';
+import { Button, Component, EmptyState, Link, styled } from '@vanilla-bean/components';
+import { createGame, deleteGame, watchGames } from '@vanilla-bean/web-game-framework/client';
 import { View } from '@vanilla-bean/web-game-framework/ui';
 
 import { goIn } from './goIn.js';
@@ -117,17 +117,23 @@ export default class Lobby extends View {
 
 	build() {
 		super.build();
-		this._draw();
+		// The boxes, kept current as they're made, thrown away and played in
 		this.addCleanup(
-			'socket',
-			onMessage(({ update }) => ['newGame', 'removedGame', 'addPlayer', 'removePlayer'].includes(update) && this._draw()),
+			'watchGames',
+			watchGames(listed => {
+				this.listed = listed;
+				this._draw();
+			}),
 		);
 	}
 
-	async _draw() {
-		const games = await getGames({ invalidateAfter: 0 });
+	_draw() {
+		const { games: listed = [], loading = true, failed, retry } = this.listed ?? {};
+		const games = { body: listed };
 
 		this._body.empty();
+		if (loading) return;
+		if (failed) return new EmptyState({ appendTo: this._body, title: '😕', failed, retry });
 		// A box thrown away meanwhile is no longer picked
 		if (this.picking) this.picking = new Set((games.body ?? []).map(({ id }) => id).filter(id => this.picking.has(id)));
 		this._bar();
@@ -167,27 +173,15 @@ export default class Lobby extends View {
 			// Picking boxes to watch throws none away
 			if (this.picking) continue;
 
-			// One tap asks (the bin turns to a check), a second tap within a few seconds throws the game away
-			let sure;
-			const trash = new Trash({
+			// One tap asks, a second within a few seconds throws the game away (the list redraws when it's gone)
+			new Trash({
 				appendTo: tile,
 				textContent: '🗑️',
-				onPointerPress: async event => {
+				'aria-label': 'Throw it away',
+				confirm: '✅',
+				onPointerPress: event => {
 					event.stopPropagation();
-
-					if (!sure) {
-						trash.elem.textContent = '✅';
-						sure = setTimeout(() => {
-							sure = undefined;
-							trash.elem.textContent = '🗑️';
-						}, 3000);
-
-						return;
-					}
-
-					clearTimeout(sure);
-					await deleteGame(id);
-					this._draw();
+					deleteGame(id);
 				},
 			});
 		}
