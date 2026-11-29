@@ -1,5 +1,5 @@
 import { Button, Component, Link, styled, theme } from '@vanilla-bean/components';
-import { createSound, gameContext, getGame, onMessage, socket } from '@vanilla-bean/web-game-framework/client';
+import { act, createSound, enterGame } from '@vanilla-bean/web-game-framework/client';
 import { SoundToggle, View } from '@vanilla-bean/web-game-framework/ui';
 
 import { STEPS_PER_SECOND, STILL_STEPS, starsToOpen, starsWon, unpack } from '../sand.js';
@@ -134,17 +134,22 @@ export default class Play extends View {
 
 	async _init() {
 		const { gameId } = this.options;
-		const playerId = localStorage.getItem(gameId);
-		const { body: game, response } = await getGame(gameId, { invalidateAfter: 0 });
+		// What the game sends before the board is ready to hear it waits here: its views, and each tick's sand
+		const early = [];
+		let hear = message => early.push(message);
+		const { game, playerId } = await enterGame(gameId, {
+			owner: this,
+			home: '#/hub',
+			onState: message => hear(message),
+			onUpdate: message => hear(message),
+			// Not a player in it yet: joining it is a tap away
+			notMember: () => (window.location.href = `#/join/${gameId}`),
+		});
 
-		if (response.status !== 200 || !game.players.some(({ id }) => id === playerId)) {
-			window.location.href = `#/join/${gameId}`;
+		if (!game) return;
 
-			return;
-		}
-
-		gameContext.gameId = gameId;
-		gameContext.playerId = playerId;
+		// What a player does is an action, run as this page's player; one the game passes over is not worth a notice
+		const send = (type, data = {}) => act(type, data, { quiet: true });
 
 		const { width, height } = game.size;
 		const board = new Board({ appendTo: this._body });
@@ -220,7 +225,7 @@ export default class Play extends View {
 		new Button({
 			textContent: '🔄',
 			appendTo: buttons,
-			onPointerPress: () => socket.send({ gameId, playerId, type: 'restart' }),
+			onPointerPress: () => send('restart'),
 		});
 		let best = game.best ?? {};
 		let stars = game.stars ?? {};
@@ -236,13 +241,13 @@ export default class Play extends View {
 					best,
 					stars,
 					reached,
-					onPick: level => socket.send({ gameId, playerId, type: 'level', level }),
+					onPick: level => send('level', { level }),
 				}),
 		});
 		const next = new Button({
 			textContent: '➡️',
 			appendTo: buttons,
-			onPointerPress: () => socket.send({ gameId, playerId, type: 'next' }),
+			onPointerPress: () => send('next'),
 		});
 
 		let state = game.state;
@@ -322,7 +327,7 @@ export default class Play extends View {
 		};
 
 		let erasing = false;
-		const erase = event => socket.send({ gameId, playerId, type: 'erase', at: toGrid(event) });
+		const erase = event => send('erase', { at: toGrid(event) });
 
 		// The whole stroke stays on screen as drawn; it goes to the server a piece at a time, so it catches sand before the
 		// finger lifts, and stays drawn here until the server's picture has it
@@ -331,7 +336,7 @@ export default class Play extends View {
 		const sendPiece = () => {
 			if (!drawing || drawing.length - 1 <= sentUpTo) return;
 
-			socket.send({ gameId, playerId, type: 'line', line: drawing.slice(sentUpTo), stroke, sieve: tool === 'sieve', ice: tool === 'ice' });
+			send('line', { line: drawing.slice(sentUpTo), stroke, sieve: tool === 'sieve', ice: tool === 'ice' });
 			sentUpTo = drawing.length - 1;
 			sentAt = Date.now();
 		};
@@ -345,12 +350,12 @@ export default class Play extends View {
 			// A round that's over: a tap on the board goes on to the next level once the score is counted, or tries
 			// again after a spill
 			if (state.tally) {
-				if (state.tally.phase === 'done') socket.send({ gameId, playerId, type: 'next' });
+				if (state.tally.phase === 'done') send('next');
 
 				return;
 			}
 			if (state.spoiled) {
-				socket.send({ gameId, playerId, type: 'restart' });
+				send('restart');
 
 				return;
 			}
@@ -364,7 +369,7 @@ export default class Play extends View {
 			if (star && star.which !== wished && Math.hypot(tapX - star.x, tapY - star.y) < canvas.width * 0.1) {
 				wished = star.which;
 				sounds.wish();
-				socket.send({ gameId, playerId, type: 'wish', at: [((event.clientX - rect.left) / rect.width) * width, 0] });
+				send('wish', { at: [((event.clientX - rect.left) / rect.width) * width, 0] });
 				party = together(party, fireworks(canvas.width, canvas.height, 4, bangs));
 				redraw();
 
@@ -373,7 +378,7 @@ export default class Play extends View {
 
 			// The water tool drops a little pool where it's tapped
 			if (tool === 'water') {
-				socket.send({ gameId, playerId, type: 'water', at: toGrid(event) });
+				send('water', { at: toGrid(event) });
 				sounds.fizz();
 
 				return;
@@ -381,7 +386,7 @@ export default class Play extends View {
 
 			// The whirlwind tool drops a little whirlwind where it's tapped
 			if (tool === 'whirl') {
-				socket.send({ gameId, playerId, type: 'whirl', at: toGrid(event) });
+				send('whirl', { at: toGrid(event) });
 				sounds.whistle();
 
 				return;
@@ -424,7 +429,7 @@ export default class Play extends View {
 
 			if (!drawing) return;
 
-			if (drawing.length === 1) socket.send({ gameId, playerId, type: 'line', line: drawing, stroke, sieve: tool === 'sieve', ice: tool === 'ice' });
+			if (drawing.length === 1) send('line', { line: drawing, stroke, sieve: tool === 'sieve', ice: tool === 'ice' });
 			else sendPiece();
 			sounds.draw();
 			settling = drawing;
@@ -565,42 +570,38 @@ export default class Play extends View {
 			cancelAnimationFrame(frame);
 			cancelAnimationFrame(pump);
 		});
-		this.addCleanup(
-			'socket',
-			onMessage(message => {
-				if (message.gameId !== gameId) return;
+		hear = message => {
+			if (message.update === 'state') {
+				frames.length = 0;
+				settling = null;
+				if (message.state.wait > 0 && !(state.wait > 0)) sounds.count();
+				// A new round: its count of steps starts over (or it's another level)
+				const newRound = message.state.level !== state.level || (message.state.steps ?? 0) < (state.steps ?? 0);
 
-				if (message.update === 'state') {
-					frames.length = 0;
-					settling = null;
-					if (message.state.wait > 0 && !(state.wait > 0)) sounds.count();
-					// A new round: its count of steps starts over (or it's another level)
-					const newRound = message.state.level !== state.level || (message.state.steps ?? 0) < (state.steps ?? 0);
-
-					state = { ...message.state, grains: message.sand ? unpack(message.sand) : (message.state.grains ?? state.grains) };
-					showTools();
-					playSong();
-					best = message.best ?? best;
-					stars = message.stars ?? stars;
-					// The score to beat is the best from before the round
-					if (newRound) {
-						roundBest = best[state.level] ?? 0;
-						cheered = false;
-						// Every new round starts with the pen in hand
-						pick('pen');
-					}
-					players = message.players ?? players;
-					drawTeam();
-					reached = message.reached ?? reached;
+				state = { ...message.state, grains: message.sand ? unpack(message.sand) : (message.state.grains ?? state.grains) };
+				showTools();
+				playSong();
+				best = message.best ?? best;
+				stars = message.stars ?? stars;
+				// The score to beat is the best from before the round
+				if (newRound) {
+					roundBest = best[state.level] ?? 0;
+					cheered = false;
+					// Every new round starts with the pen in hand
+					pick('pen');
 				}
-				else if (message.update === 'sand') {
-					frames.push(message);
+				players = message.players ?? players;
+				drawTeam();
+				reached = message.reached ?? reached;
+			}
+			else if (message.update === 'sand') {
+				frames.push(message);
 
-					return;
-				} else return;
+				return;
+			} else return;
 
-				redraw();
-			}),
-		);
+			redraw();
+		};
+		for (const message of early.splice(0)) hear(message);
 	}
 }

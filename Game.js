@@ -75,24 +75,20 @@ export default class Game extends BaseGame {
 		}
 		this.walls = buildWalls(this.state);
 
-		this.timer = setInterval(() => {
-			try {
-				this.tick();
-			} catch (error) {
-				this.logger.error('Sand stopped', { gameId: this.id, error: error.stack });
-				clearInterval(this.timer);
-			}
-		}, TICK_MS);
+		// The sand falls for as long as the game exists: stopped by itself when it's deleted
+		this.every(TICK_MS, () => this.tick());
 	}
 
+	// What a player does, from their page: act('line', { line, stroke }), act('erase', { at }), ... Each runs as the
+	// page's own player, whatever the page says, and the game's picture is published after
+	actions = Object.fromEntries(
+		['line', 'erase', 'water', 'whirl', 'wish', 'restart', 'level', 'next'].map(type => [
+			type,
+			(player, data = {}) => this.receive({ ...data, type, playerId: player.id }),
+		]),
+	);
+
 	tick() {
-		// Deleted
-		if (this.server?.games[this.id] !== this) {
-			clearInterval(this.timer);
-
-			return;
-		}
-
 		let changed = false;
 
 		for (let count = 0; count < STEPS_PER_TICK; count++) changed = step(this.state, this.walls) || changed;
@@ -135,16 +131,12 @@ export default class Game extends BaseGame {
 		return { state, best: this.best, stars: this.stars, reached: this.reached, sand: pack(grains), players: [...this.players.values()] };
 	}
 
-	announce() {
-		this.broadcast('state', this.picture());
-	}
-
 	// What the framework sends a page by itself (when it opens, say) is that same picture
 	viewFor() {
 		return { ...this.toClient(), ...this.picture() };
 	}
 
-	// Something a player did, from their page: { gameId, playerId, type, ...whatever the type carries }
+	// Something a player did (an action, as that player): { type, playerId, ...whatever the type carries }
 	receive({ type, playerId, line, stroke, at, level, sieve, ice }) {
 		if (!this.players.has(playerId)) return;
 
@@ -245,16 +237,13 @@ export default class Game extends BaseGame {
 		this.walls = buildWalls(this.state);
 		liftOutOfWalls(this.state, this.walls);
 		this.state.still = 0;
-		this.announce();
 	}
 
 	onPlayerAdded() {
-		this.save();
-		this.announce();
+		this.publish();
 	}
 
 	onPlayerRemoved() {
-		this.save();
-		this.announce();
+		this.publish();
 	}
 }
