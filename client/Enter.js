@@ -1,4 +1,4 @@
-import { View } from '@fatlard1993/web-game-framework/ui';
+import { View } from '@vanilla-bean/web-game-framework/ui';
 
 import { goIn } from './goIn.js';
 

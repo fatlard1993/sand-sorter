@@ -1,6 +1,6 @@
 import { Button, Component, Link, styled, theme } from '@vanilla-bean/components';
-import { createSound, gameContext, getGame, onMessage, socket } from '@fatlard1993/web-game-framework/client';
-import { SoundToggle, View } from '@fatlard1993/web-game-framework/ui';
+import { createSound, gameContext, getGame, onMessage, socket } from '@vanilla-bean/web-game-framework/client';
+import { SoundToggle, View } from '@vanilla-bean/web-game-framework/ui';
 
 import { STEPS_PER_SECOND, STILL_STEPS, starsToOpen, starsWon, unpack } from '../sand.js';
 import { SCALE, boardPainter, cupCounts, penHue, shootingStar } from './drawBoard.js';

@@ -1,4 +1,4 @@
-import { joinGame } from '@fatlard1993/web-game-framework/client';
+import { joinGame } from '@vanilla-bean/web-game-framework/client';
 
 const names = ['🐢', '🦊', '🐸', '🐙', '🦄', '🐝', '🐧', '🦖'];
 

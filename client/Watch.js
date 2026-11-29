@@ -1,6 +1,6 @@
 import { Component, Link, styled, theme } from '@vanilla-bean/components';
-import { getGame } from '@fatlard1993/web-game-framework/client';
-import { View } from '@fatlard1993/web-game-framework/ui';
+import { getGame } from '@vanilla-bean/web-game-framework/client';
+import { View } from '@vanilla-bean/web-game-framework/ui';
 import { connectSocket } from '@vanilla-bean/components/utils';
 
 import { STEPS_PER_SECOND, unpack } from '../sand.js';
